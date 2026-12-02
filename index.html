@@ -79,15 +79,6 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .start .logo svg{width:44px;height:44px}
 .start b{font-size:32px;font-weight:900;letter-spacing:-.02em}
 .start span{font-size:17px;color:var(--sub)}
-.card{background:var(--card);border-radius:18px;padding:16px;display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;border:0;text-align:left;margin-bottom:22px}
-.card b{display:block;font-size:18px}.card small{display:block;font-size:14px;color:var(--sub);margin-top:2px}
-.soon{flex:none;font-size:14px;font-weight:900;padding:6px 12px;border-radius:999px;background:var(--acc);color:var(--accInk);white-space:nowrap}
-.soon.later{background:var(--line);color:var(--ink)}
-.notices{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:8px}
-.notices button{width:100%;display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--card);border:0;border-radius:16px;padding:12px 14px}
-.tag{flex:none;font-size:12px;font-weight:900;padding:3px 8px;border-radius:8px;background:var(--acc);color:var(--accInk);margin-top:2px}
-.notices span:last-child{font-size:15px;line-height:1.45}
-.more{color:var(--sub);font-size:14px;margin:0 0 22px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 </head>
@@ -117,23 +108,12 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
     <div class="state" id="state">눌러서 말하기</div>
   </section>
 
-  <section aria-label="다음 수업">
-    <div class="sec"><h2>다음 수업</h2><button id="prepBtn">수업 전 알림 듣기</button></div>
-    <button class="card" id="nextCard"></button>
-  </section>
-
   <section aria-label="다가오는 마감">
     <div class="sec"><h2>다가오는 마감</h2><button id="readAll">전체 듣기</button></div>
     <div class="deadlines" id="deadlines"></div>
   </section>
 
-  <section aria-label="중요한 공지" style="margin-top:22px">
-    <div class="sec"><h2>중요한 공지</h2><button id="readNotice">듣기</button></div>
-    <ul class="notices" id="notices"></ul>
-    <p class="more" id="more"></p>
-  </section>
-
-  <div class="hints" id="hints" aria-label="이렇게 말해보세요" style="margin-top:0"></div>
+  <div class="hints" id="hints" aria-label="이렇게 말해보세요"></div>
   <form class="typebar" id="typebar"><input id="txt" placeholder="말 대신 입력하기" aria-label="명령 입력" enterkeyhint="send"><button>보내기</button></form>
 </main>
 
@@ -145,172 +125,78 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 
 <script>
 {
-/* ================================================================
-   Echo Campus 홈 — 학교생활 비서
-   1) 과제 알림  2) 수업 전 준비 알림  3) 중요한 공지만 골라 알려주기
-   ================================================================ */
-
 /* ===== 시연용 데이터: 여기만 바꾸면 이름·과목이 바뀌어요 ===== */
-const USER='조이';
-const DAY=864e5, now0=new Date(), today=new Date(now0.toDateString());
+const USER='민지';
+const DAY=864e5, today=new Date(new Date().toDateString());
 const at=n=>new Date(today.getTime()+n*DAY);
 const left=d=>Math.round((d-today)/DAY);
 const dLabel=d=>{const n=left(d);return n===0?'오늘':n===1?'내일':n===2?'모레':`${n}일 뒤`};
-
 const TASKS=[
- {c:'AI탐구와응용',t:'생성형 AI 활용 사례 토론 게시글',due:at(0),kind:'post'},
- {c:'스타트업기업의이해',t:'사업 아이디어 한 장 요약',due:at(1),kind:'file'},
+ {c:'경제학원론',t:'수요와 공급 문제풀이',due:at(1),kind:'file'},
  {c:'창의적 글쓰기',t:'나를 바꾼 한 장면 에세이',due:at(3),kind:'essay'},
- {c:'기초실습',t:'2주차 실험 결과 보고서',due:at(4),kind:'file'},
- {c:'유기화학1',t:'3장 연습문제 풀이',due:at(6),kind:'file'}].sort((a,b)=>a.due-b.due);
-const ALERT_AT=[3,1,0]; /* 마감 3일 전, 하루 전, 당일에 알려요 */
+ {c:'교양 토론',t:'AI와 일자리 토론 게시글',due:at(5),kind:'post'},
+ {c:'통계학입문',t:'설문 분석 레포트',due:at(10),kind:'file'}].sort((a,b)=>a.due-b.due);
+const NOTICES=['경제학원론, 다음 주 화요일 쪽지시험이 있어요.','통계학입문, 이번 주 목요일은 휴강이에요.'];
+const SCHEDULE='오늘은 오전 10시 경제학원론 인문관 302호, 오후 2시 창의적 글쓰기 학생회관 201호예요.';
+const ALERT_DAYS=3;
 
-/* ===== 내 시간표 (요일 0=일 1=월 … 5=금, 시작·끝은 24시간) =====
-   short는 줄여 부르는 이름이에요. way에 강의실 가는 길을 적으면 수업 전에 읽어줘요. */
-const SCHEDULE=[
- {d:1,s:'09:00',e:'11:00',c:'혁신의 탄생',short:'혁신',room:'정공관 319호',way:''},
- {d:1,s:'11:00',e:'13:00',c:'창의적 글쓰기',short:'창글',room:'인문관 1314호',way:''},
- {d:1,s:'13:00',e:'15:00',c:'스타트업기업의이해',short:'스타트업',room:'교양관 6208호',way:''},
- {d:1,s:'15:00',e:'19:00',c:'기초실습',short:'실습',room:'과학관 7413호',way:''},
- {d:2,s:'15:00',e:'18:00',c:'일반생물학',short:'일생',room:'과학관 7310호',way:''},
- {d:3,s:'10:00',e:'11:00',c:'AI탐구와응용',short:'AI',room:'정공관 117호',way:''},
- {d:3,s:'11:00',e:'12:00',c:'창의적 글쓰기',short:'창글',room:'인문관 1314호',way:''},
- {d:3,s:'12:00',e:'13:00',c:'스타트업기업의이해',short:'스타트업',room:'교양관 6208호',way:''},
- {d:3,s:'15:00',e:'17:00',c:'건강식품학개론',short:'건강식품',room:'과학관 7310호',way:''},
- {d:5,s:'09:00',e:'11:00',c:'AI탐구와응용',short:'AI',room:'정공관 117호',way:''},
- {d:5,s:'14:00',e:'17:00',c:'유기화학1',short:'유기',room:'약학관 8305호',way:''}]
- .map(x=>{const [h,m]=x.s.split(':').map(Number);return {...x,h,m,start:h*60+m}});
-
-/* ===== 시연 모드: 발표할 때 "곧 수업"이 나오게 가짜 시계를 써요 =====
-   DEMO.on=true면 아래 요일·시각부터 시계가 흘러가요. 실제로 쓸 땐 on:false */
-const DEMO={on:true,day:1,time:'10:48'}; /* 월요일 10시 48분 → 12분 뒤 창의적 글쓰기 */
-const T0=Date.now();
-function clock(){if(!DEMO.on){const n=new Date();return {day:n.getDay(),mins:n.getHours()*60+n.getMinutes()}}
- const [h,m]=DEMO.time.split(':').map(Number);return {day:DEMO.day,mins:h*60+m+Math.floor((Date.now()-T0)/60000)}}
-const DAYS='일월화수목금토';
-
-/* 공지. tag가 '일반'이 아니면 중요한 공지로 골라서 먼저 알려줘요 */
-const NOTICES=[
- {c:'유기화학1',tag:'시험',text:'다음 주 금요일 수업 시작할 때 쪽지시험이 있어요. 범위는 1장부터 3장까지예요.'},
- {c:'일반생물학',tag:'휴강',text:'다음 주 화요일 수업은 휴강이에요. 보강 일정은 따로 알려준대요.'},
- {c:'건강식품학개론',tag:'자료',text:'4주차 강의자료가 올라왔어요.'},
- {c:'창의적 글쓰기',tag:'과제',text:'에세이 분량이 1500자에서 1200자로 줄었어요.'},
- {c:'학생지원팀',tag:'일반',text:'중앙도서관 3층 열람실 의자 교체 공사 안내'},
- {c:'약학과 학생회',tag:'일반',text:'학과 MT 참가 신청 안내'},
- {c:'총학생회',tag:'일반',text:'겨울 간식 행사 신청 안내'}];
-const IMPORTANT=NOTICES.filter(n=>n.tag!=='일반'), OTHERS=NOTICES.filter(n=>n.tag==='일반');
-
-/* ===== 공통 도구 ===== */
+/* 공통 도구 */
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const bat=w=>{const ch=w.trim().slice(-1);if(/[0-9]/.test(ch))return '013678'.includes(ch);const c=ch.charCodeAt(0);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28!==0};
-const eun=w=>w+(bat(w)?'은':'는'), ieyo=w=>w+(bat(w)?'이에요':'예요');
-const tLabel=x=>`${x.h<12?'오전':'오후'} ${x.h>12?x.h-12:x.h}시${x.m?` ${x.m}분`:''}`;
-const minsTo=x=>x.start-clock().mins;
-const dayClasses=d=>SCHEDULE.filter(x=>x.d===d).sort((a,b)=>a.start-b.start);
-const nextClass=()=>dayClasses(clock().day).find(x=>minsTo(x)>0);
-const findClass=q=>SCHEDULE.find(x=>q.includes(x.c)||q.includes(x.short)||q.includes(x.c.slice(0,3)));
-const daySay=d=>{const l=dayClasses(d);return l.length?l.map(x=>`${tLabel(x)} ${x.c}, ${x.room}`).join('. ')+'.':'수업이 없어요.'};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 
-/* ===== 목소리 ===== */
-let VOICE=null;
-function pickVoice(){const vs=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));if(!vs.length)return;
- const rank=v=>(/premium|프리미엄/i.test(v.name)?3:/enhanced|향상/i.test(v.name)?2:/google/i.test(v.name)?1:0);
- VOICE=vs.sort((a,b)=>rank(b)-rank(a))[0]}
-try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
-let speaking=false,speakId=0;
-function speak(t,rate,after){try{speechSynthesis.cancel();const id=++speakId;
- const parts=t.split(/(?<=[.?!])\s+/).filter(Boolean);let i=0;speaking=true;
- const next=()=>{if(id!==speakId)return;if(i>=parts.length){speaking=false;after&&after();return}
-  const u=new SpeechSynthesisUtterance(parts[i++]);u.lang='ko-KR';if(VOICE)u.voice=VOICE;u.rate=rate||1;u.pitch=1.05;
-  u.onend=()=>setTimeout(next,120);u.onerror=()=>{speaking=false;after&&after()};speechSynthesis.speak(u)};
- next()}catch(e){speaking=false;after&&after()}}
-
-/* ===== 화면 상태와 말하기 ===== */
+/* 화면 상태 */
 const mic=$('mic');
 function setState(s){mic.classList.toggle('listen',s==='listen');mic.classList.toggle('talk',s==='talk');
- $('state').textContent={listen:'듣고 있어요',talk:'말하는 중',idle:'눌러서 말하기'}[s]}
-const history=[];let handsFree=true,pending=null;
-/* ask: 대답(응/아니)을 기다리는 질문. yes면 실행할 일을 pending에 넣어둬요 */
+ $('state').textContent={listen:'듣고 있어요',talk:'말하는 중',idle:'눌러서 말하기'}[s];}
+
+/* 말하기: 한 말은 기록해 두고 다시 들을 수 있어요 */
+const history=[];let speaking=false,handsFree=true;
+function speak(t,rate,after){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=rate||1.05;
+ u.onstart=()=>speaking=true;u.onend=u.onerror=()=>{speaking=false;after&&after()};speechSynthesis.speak(u)}catch(e){after&&after()}}
 function say(t,after,keep=true){if(keep)history.push(t);$('bot').textContent=t;setState('talk');
  speak(t,0,()=>{setState('idle');after?after():(handsFree&&listen())})}
-function ask(t,onYes){pending=onYes;say(t)}
 function heard(t){$('you').textContent='나: '+t}
 function replay(slow,back=1){const t=history[history.length-back];if(!t)return say('아직 다시 들려드릴 말이 없어요.',null,false);
- $('bot').textContent=t;setState('talk');speak(t,slow?.8:1,()=>{setState('idle');handsFree&&listen()})}
+ $('bot').textContent=t;setState('talk');speak(t,slow?.8:1.05,()=>setState('idle'))}
 function goPage(url,msg){handsFree=false;try{rec&&rec.abort()}catch(e){}say(msg,()=>location.href=url);setTimeout(()=>location.href=url,5000)}
 
-/* ===== 1) 과제 알림 ===== */
-function alertText(){const out=[];
- TASKS.filter(k=>left(k.due)===0).forEach(k=>out.push(`${eun(k.c+' '+k.t)} 오늘 마감이에요! 꼭 챙겨요.`));
- TASKS.filter(k=>left(k.due)===1).forEach(k=>out.push(`${eun(k.c+' '+k.t)} 내일까지예요.`));
- TASKS.filter(k=>left(k.due)===3).forEach(k=>out.push(`${eun(k.c+' '+k.t)} 사흘 남았어요.`));
- return out}
-const listTasks=()=>{const wk=TASKS.filter(t=>left(t.due)<7);say(`이번 주에 할 과제는 ${wk.length}개예요. `+wk.map((t,i)=>`${i+1}번, ${t.c} ${t.t}, ${dLabel(t.due)}까지.`).join(' '))};
+/* 다가오는 마감 카드 */
+function renderDeadlines(){const box=$('deadlines');box.innerHTML='';TASKS.forEach(k=>{const n=left(k.due);
+ const b=document.createElement('button');b.className='dl';b.setAttribute('aria-label',`${k.c}, ${k.t}, ${dLabel(k.due)} 마감`);
+ const tx=document.createElement('div');const t=document.createElement('b');t.textContent=k.t;const s=document.createElement('small');s.textContent=k.c;tx.append(t,s);
+ const d=document.createElement('span');d.className='dday'+(n<=ALERT_DAYS?' hot':'');d.textContent=n===0?'D-DAY':'D-'+n;
+ b.append(tx,d);b.onclick=()=>say(`${k.c}, ${k.t}. ${dLabel(k.due)}까지예요.`);box.appendChild(b)})}
+const listTasks=()=>{const wk=TASKS.filter(t=>left(t.due)<7);say(`이번 주 과제는 ${wk.length}개예요. `+wk.map((t,i)=>`${i+1}번, ${t.c} ${t.t}, ${dLabel(t.due)}까지.`).join(' '))};
 
-/* ===== 2) 수업 전 준비 알림 ===== */
-function prepText(x){const m=minsTo(x);const notes=store.get('echo_examNotes',[]);
- let t=`${m}분 뒤에 ${x.c} 수업이에요. 강의실은 ${x.room}.${x.way?' '+x.way:''}`;
- const due=TASKS.find(k=>(k.c===x.c||x.c.includes(k.c))&&left(k.due)<=3);if(due)t+=` 참, 이 수업 과제 ${eun(due.t)} ${dLabel(due.due)}까지예요.`;
- return {t,notes}}
-function prepAlert(x){const {t,notes}=prepText(x);
- if(notes.length)ask(t+` 지난 시간에 교수님이 시험에 나온다고 한 게 ${notes.length}개 있어요. 가면서 들을래요?`,()=>say('시험 포인트예요. '+notes.join(' 그리고 ')));
- else say(t+' 수업이 시작되면 수업 시작이라고 말해주세요. 슬라이드를 따라가 드릴게요.')}
-/* 수업 10분 전이 되면, 하루에 한 번 먼저 알려줘요 */
-setInterval(()=>{const x=nextClass();if(!x||minsTo(x)>10||!$('start').hidden||speaking)return;
- const key='echo_prep_'+(DEMO.on?'demo'+T0:today.toDateString())+x.c+x.start;if(store.get(key,false))return;store.set(key,true);
- try{rec&&rec.abort()}catch(e){}prepAlert(x)},20000);
+/* 첫 인사 */
+function greet(){const soon=TASKS.filter(k=>left(k.due)<=ALERT_DAYS);
+ let t=`반갑습니다 ${USER}님.`;
+ t+=soon.length?` 마감이 가까운 과제가 ${soon.length}개 있어요. `+soon.map(k=>`${k.c}, ${dLabel(k.due)}까지.`).join(' '):' 사흘 안에 마감인 과제는 없어요.';
+ t+=' 무엇을 할까요?';say(t)}
 
-/* ===== 3) 중요한 공지만 골라 알려주기 ===== */
-function noticeSay(){ask(`새 공지 ${NOTICES.length}개 중에 중요한 건 ${IMPORTANT.length}개예요. `+IMPORTANT.map(n=>`${n.tag}, ${n.c}. ${n.text}`).join(' ')+` 나머지 ${OTHERS.length}개도 들을래요?`,
- ()=>say(OTHERS.map(n=>`${n.c}, ${n.text}`).join('. ')+'.'))}
-
-/* ===== 첫 인사: 짧게 요약하고, 뭘 먼저 들을지 물어봐요 ===== */
-function greet(){const d0=TASKS.filter(k=>left(k.due)===0).length,d1=TASKS.filter(k=>left(k.due)===1).length;
- let t=`${USER}님, 안녕하세요!`;
- t+=d0||d1?` 오늘 마감 과제가 ${d0}개, 내일 마감이 ${d1}개 있어요.`:' 급한 과제는 없어요.';
- const nx=nextClass();if(nx)t+=` 다음 수업은 ${tLabel(nx)} ${nx.c}, ${ieyo(nx.room)}.`;
- if(IMPORTANT.length)t+=` 중요한 공지도 ${IMPORTANT.length}개 있어요.`;
- t+=' 과제, 수업, 공지 중에 뭐부터 들을까요?';say(t)}
-
-/* ===== 말 알아듣기 ===== */
+/* 명령 해석 */
 function handle(q){
  heard(q);const has=(...k)=>k.some(x=>q.includes(x));
- if(pending){const f=pending;pending=null;
-  if(/^(응|어|네|예|그래|좋아|들려|들을|읽어|해줘|ㅇㅇ)/.test(q)||has('들려줘','들을래','좋아'))return f();
-  if(/^(아니|괜찮|됐어|싫어|ㄴㄴ)/.test(q))return say('알겠어요. 필요하면 언제든 불러주세요.')}
- if(has('천천히'))return replay(true);
- if(has('아까','두 번 전'))return replay(false,2);
- if(has('다시','뭐라고','한 번 더'))return replay(false);
- if(has('그만','조용','멈춰')){handsFree=false;return say('네, 잠깐 쉴게요. 필요하면 가운데 버튼을 눌러주세요.',()=>{})}
- const cls=findClass(q);
  const k=TASKS.find(t=>q.includes(t.c)||q.includes(t.c.slice(0,2)));
- /* 이동 */
- if(has('수업 시작','수업 들을','수업 화면'))return goPage('class.html','수업 화면으로 이동할게요.');
- const kind=has('게시','토론')?'post':has('보고서','레포트','파일','자료 만들','문서','발표')?'file':has('에세이','글쓰기','글 쓰','작문')?'essay':null;
- if(has('쓰자','쓸래','쓰기','작성','만들')&&(kind||k)){const it={kind:kind||k.kind,task:k?`${k.c} ${k.t}`:null};store.set('echo_intent',it);
-  return goPage('tasks.html',`${it.task?it.task+', ':''}과제 화면으로 이동할게요.`)}
- if(has('과제 화면'))return goPage('tasks.html','과제 화면으로 이동할게요.');
- /* 수업 전 준비 */
- if(has('준비','가는 길','어떻게 가','길 알려'))return cls?say(`${eun(cls.c)} ${ieyo(cls.room)}.${cls.way?' '+cls.way:''}`):(nextClass()?prepAlert(nextClass()):say('오늘 남은 수업은 없어요.'));
- if(has('강의실','어디','언제')&&cls){const all=SCHEDULE.filter(x=>x.c===cls.c);return say(`${eun(cls.c)} `+all.map(x=>`${DAYS[x.d]}요일 ${tLabel(x)}`).join(', ')+`, ${ieyo(cls.room)}.`)}
- const dq=has('내일')?(clock().day+1)%7:[...DAYS].findIndex(c=>q.includes(c+'요일'));
- if(dq>=0&&has('수업','시간표','뭐'))return say(`${has('내일')?'내일':DAYS[dq]+'요일'} 수업은 `+daySay(dq));
- if(has('시간표','오늘 수업'))return say('오늘 수업은 '+daySay(clock().day));
- if(has('다음 수업','다음 강의','수업')){const nx=nextClass();return nx?prepAlert(nx):say('오늘 남은 수업은 없어요. 수고했어요!')}
- /* 공지 */
- if(has('공지','소식','휴강','새 자료','강의자료'))return noticeSay();
- /* 과제 */
- if(has('이번 주'))return listTasks();
- if(has('알림'))return say(alertText().join(' ')||'지금 알려드릴 과제 알림은 없어요.');
- if(has('언제','마감')&&k)return say(`${eun(k.c+' '+k.t)} ${dLabel(k.due)}까지예요.`);
- if(has('과제','할 일','해야','마감')){const a=alertText();return a.length?say(a.join(' ')+' 다른 과제까지 다 들으려면 이번 주 과제라고 말해주세요.'):listTasks()}
+ if(has('천천히'))return replay(true);
+ if(has('아까','전에 한','두 번 전'))return replay(false,2);
+ if(has('다시','뭐라고','한 번 더'))return replay(false);
+ if(has('그만','조용','멈춰')){handsFree=false;return say('알겠어요. 다시 부르려면 가운데 버튼을 눌러주세요.',()=>{})}
+ if(has('시간표','오늘 수업','강의실','어디'))return say(SCHEDULE);
+ if(has('수업'))return goPage('class.html','수업 화면으로 이동할게요.');
+ const kind=has('게시','토론')?'post':has('보고서','레포트','파일','자료','문서','발표')?'file':has('에세이','글쓰기','글 쓰','작문')?'essay':null;
+ if(has('쓰자','쓸래','쓰기','작성','만들','시작')&&(kind||k)){const it={kind:kind||k.kind,task:k?`${k.c} ${k.t}`:null};store.set('echo_intent',it);
+  const name={essay:'글쓰기',post:'게시물 작성',file:'자료 만들기'}[it.kind];return goPage('tasks.html',`${it.task?it.task+', ':''}${name}를 시작할게요.`)}
+ if(has('과제 화면','과제 열어','과제 보여')||(has('과제')&&has('쓰자','쓸래','쓰기','작성')))return goPage('tasks.html','과제 화면으로 이동할게요.');
+ if(has('언제','마감')&&k)return say(`${k.c} ${k.t}는 ${dLabel(k.due)}까지예요.`);
+ if(has('과제','할 일','해야','마감'))return listTasks();
  if(has('시험')){const n=store.get('echo_examNotes',[]);return say(n.length?'교수님이 시험에 나온다고 한 부분이에요. '+n.join(' 그리고 '):'아직 저장된 시험 포인트가 없어요. 수업 화면에서 자동으로 저장돼요.')}
- if(has('도움','뭐 할 수','기능','명령'))return say('과제, 수업, 공지 중에 하나를 말해보세요. 다음 수업 어디야, 강의실 가는 길, 중요한 공지, 이번 주 과제, 다시 말해줘, 천천히 다시도 돼요.');
- say('음, 잘 못 들었어요. 과제, 수업, 공지 중에 하나를 말해줄래요?')}
+ if(has('공지'))return say(`새 공지 ${NOTICES.length}개예요. `+NOTICES.join(' '));
+ if(has('도움','뭐 할 수','기능','명령'))return say('수업 시작, 에세이 쓰자, 이번 주 과제, 공지 읽어줘, 오늘 시간표, 다시 말해줘, 천천히 다시, 처럼 말해보세요. 그만이라고 하면 듣기를 멈춰요.');
+ say('잘 못 알아들었어요. 도움말이라고 말하면 할 수 있는 말을 알려드려요.')}
 
-/* ===== 음성 인식: 대답이 끝나면 자동으로 다시 들어요 ===== */
+/* 음성 인식: 대답이 끝나면 자동으로 다시 들어요 */
 let rec=null,listening=false;
 function listen(){if(listening||!SR)return;rec=new SR();rec.lang='ko-KR';rec.interimResults=false;
  rec.onresult=e=>{const t=e.results[0][0].transcript.trim();if(t&&!speaking)handle(t)};
@@ -319,35 +205,15 @@ function listen(){if(listening||!SR)return;rec=new SR();rec.lang='ko-KR';rec.int
  try{rec.start();listening=true;setState('listen')}catch(e){}}
 mic.onclick=()=>{if(listening){rec.stop();return}speechSynthesis.cancel();handsFree=true;
  if(!SR)return say('이 브라우저는 음성 인식을 지원하지 않아요. 아래 입력창을 써주세요.',()=>{});listen()};
-
-/* ===== 화면 그리기 ===== */
-function renderNext(){const x=nextClass(),c=$('nextCard');c.innerHTML='';
- const tx=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');tx.append(b,s);
- const p=document.createElement('span');p.className='soon';
- if(x){const m=minsTo(x);b.textContent=x.c;s.textContent=`${tLabel(x)} · ${x.room}`;p.textContent=m<60?`${m}분 후`:`${Math.floor(m/60)}시간 후`;if(m>10)p.classList.add('later');
-  c.setAttribute('aria-label',`다음 수업 ${x.c}, ${tLabel(x)}, ${x.room}. 누르면 가는 길을 알려줘요`);c.onclick=()=>prepAlert(x)}
- else{b.textContent='오늘 남은 수업 없음';s.textContent='수고했어요!';p.textContent='끝';p.classList.add('later');c.onclick=()=>say('오늘 남은 수업은 없어요.')}
- c.append(tx,p)}
-function renderDeadlines(){const box=$('deadlines');box.innerHTML='';TASKS.forEach(k=>{const n=left(k.due);
- const b=document.createElement('button');b.className='dl';b.setAttribute('aria-label',`${k.c}, ${k.t}, ${dLabel(k.due)} 마감`);
- const tx=document.createElement('div'),t=document.createElement('b'),s=document.createElement('small');t.textContent=k.t;s.textContent=k.c;tx.append(t,s);
- const d=document.createElement('span');d.className='dday'+(n<=3?' hot':'');d.textContent=n===0?'D-DAY':'D-'+n;
- b.append(tx,d);b.onclick=()=>say(`${eun(k.c+' '+k.t)} ${dLabel(k.due)}까지예요.`);box.appendChild(b)})}
-function renderNotices(){const ul=$('notices');ul.innerHTML='';IMPORTANT.forEach(n=>{const li=document.createElement('li'),b=document.createElement('button');
- const g=document.createElement('span');g.className='tag';g.textContent=n.tag;const t=document.createElement('span');t.textContent=`${n.c} · ${n.text}`;
- b.append(g,t);b.onclick=()=>say(`${n.c}. ${n.text}`);li.appendChild(b);ul.appendChild(li)});
- $('more').textContent=`일반 공지 ${OTHERS.length}개는 접어뒀어요`}
-
 $('replay').onclick=()=>replay(false);
 $('readAll').onclick=listTasks;
-$('readNotice').onclick=noticeSay;
-$('prepBtn').onclick=()=>{const x=nextClass();x?prepAlert(x):say('오늘 남은 수업은 없어요.')};
 $('typebar').onsubmit=e=>{e.preventDefault();const v=$('txt').value.trim();if(v){$('txt').value='';$('txt').blur();handle(v)}};
-$('hints').innerHTML=['과제','다음 수업','공지','강의실 가는 길','이번 주 과제','천천히 다시'].map(c=>`<button>${c}</button>`).join('');
+$('hints').innerHTML=['수업 시작','에세이 쓰자','이번 주 과제','공지 읽어줘','오늘 시간표','천천히 다시','도움말'].map(c=>`<button>${c}</button>`).join('');
 $('hints').onclick=e=>{if(e.target.tagName==='BUTTON')handle(e.target.textContent)};
 
-const d=new Date();$('today').textContent=DEMO.on?`${DAYS[DEMO.day]}요일 · 시연 모드`:`${d.getMonth()+1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`;
-renderNext();renderDeadlines();renderNotices();setState('idle');setInterval(renderNext,30000);
+/* 시작 */
+const d=new Date();$('today').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`;
+renderDeadlines();setState('idle');
 $('start').onclick=()=>{$('start').hidden=true;greet()};
 }
 </script>
