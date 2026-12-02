@@ -2,200 +2,353 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Echo Campus</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
-/* VOICE: 차분하고 또렷한 보조기기, 큰 글씨와 높은 대비
-   IDEA: 이어폰 속 수업 도우미, 화면은 보조일 뿐
-   PICTURE: 거대한 마이크 버튼과 지금 슬라이드 카드
-   COLOUR and TYPE: 깊은 남색 바탕, 노란 강조 하나, Noto Sans KR
-   LAYOUT: 한 열, 위에 탭, 손가락 하나로 닿는 큰 버튼 */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1220);--ink:light-dark(#101418,#f4f5f8);--sub:light-dark(#4a5260,#a9b0c0);--card:light-dark(#f1f3f7,#1a1e33);--line:light-dark(#d5d9e2,#2c3250);--acc:#ffd84a;--accInk:#101418}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:640px;margin:0 auto;padding:16px max(4vw,16px) 48px}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-h1{font-size:28px;line-height:1.1;margin:0;font-weight:900}
-.tabs{display:flex;gap:8px}
-button{font:inherit;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:8px 16px;cursor:pointer;font-weight:700}
-button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-button[aria-pressed=true],.tab[aria-selected=true]{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
-.mic{display:grid;place-items:center;width:min(62vw,240px);aspect-ratio:1;border-radius:50%;margin:24px auto 12px;background:var(--acc);color:var(--accInk);border:0;font-size:22px;box-shadow:0 10px 30px rgba(255,216,74,.35)}
-.mic.on{animation:pulse 1.2s infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 18px rgba(255,216,74,.18)}}
-@media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
-.hint{color:var(--sub);text-align:center;font-size:15px;margin:0 0 16px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.chips button{font-size:15px;font-weight:400;min-height:44px}
-.row{display:flex;gap:8px}
-.row input{flex:1;font:inherit;font-size:16px;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 14px}
-.log{display:flex;flex-direction:column;gap:10px;margin-top:16px}
-.msg{padding:12px 16px;border-radius:16px;max-width:92%}
-.me{align-self:flex-end;background:var(--card);border:1px solid var(--line)}
-.bot{align-self:flex-start;background:var(--acc);color:var(--accInk);font-weight:700}
-.slide{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;margin-top:16px}
-.slide .n{color:var(--sub);font-size:15px}
-.slide h2{font-size:30px;line-height:1.15;margin:4px 0 10px}
-.fig{position:relative;height:180px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
-.status{margin:12px 0;padding:10px 14px;border-left:6px solid var(--acc);background:var(--card);border-radius:8px;font-weight:700}
-.heard{color:var(--sub);font-size:15px;min-height:24px}
-h3{font-size:19px;margin:20px 0 8px}
-ul.notes{padding-left:20px;margin:0}
-.small{font-size:13px;color:var(--sub);margin-top:24px}
+/* Echo Campus 공통 디자인 (수업·과제 화면도 이 값을 그대로 써주세요)
+   배경 #0f1220 / 카드 #1a1e33 / 선 #2c3250 / 강조 #ffd84a / 글꼴 Noto Sans KR
+   폰 화면 기준, 아래 메뉴 3개 고정: 홈 index.html · 수업 class.html · 과제 tasks.html */
+:root{color-scheme:dark;--bg:#0f1220;--ink:#f4f5f8;--sub:#9aa2b5;--card:#1a1e33;--line:#2c3250;--acc:#ffd84a;--accInk:#101418;
+ --top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 [hidden]{display:none!important}
+
+/* 화면 뼈대: 위(머리) · 가운데(자막+버튼) · 아래(마감, 예시) · 메뉴 */
+.app{min-height:100dvh;display:flex;flex-direction:column;max-width:520px;margin:0 auto;
+ padding:calc(var(--top) + 12px) 20px calc(var(--bot) + 92px)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand b{display:block;font-size:20px;font-weight:900;letter-spacing:-.01em}
+.brand span{font-size:13px;color:var(--sub)}
+.replay{display:flex;align-items:center;gap:6px;height:48px;padding:0 16px;border-radius:24px;border:0;background:var(--card);font-weight:700;font-size:15px}
+.replay svg{width:20px;height:20px}
+
+.stage{flex:1;display:flex;flex-direction:column;justify-content:center;gap:28px;padding:20px 0}
+.caption{min-height:150px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
+.caption .you{font-size:15px;color:var(--sub)}
+.caption .you:empty{display:none}
+.caption .bot{font-size:22px;line-height:1.4;font-weight:700;letter-spacing:-.01em;text-wrap:pretty}
+
+.mic{position:relative;align-self:center;width:168px;height:168px;border-radius:50%;border:0;background:var(--acc);color:var(--accInk);
+ display:grid;place-items:center;box-shadow:0 12px 40px rgba(255,216,74,.28)}
+.mic svg{width:56px;height:56px}
+.mic::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid rgba(255,216,74,.35);opacity:0}
+.mic.listen::after{animation:ring 1.4s ease-out infinite}
+.mic.talk{background:#fff}
+@keyframes ring{0%{opacity:1;transform:scale(.92)}100%{opacity:0;transform:scale(1.25)}}
+@media(prefers-reduced-motion:reduce){.mic.listen::after{animation:none;opacity:1}}
+.state{text-align:center;font-size:15px;color:var(--sub);margin-top:-4px}
+
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 10px}
+.sec h2{font-size:15px;font-weight:700;margin:0;color:var(--sub)}
+.sec button{border:0;background:none;color:var(--sub);font-size:14px;padding:8px 0;min-height:44px}
+.deadlines{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:20px;margin:0 -20px;padding:0 20px 4px;scrollbar-width:none}
+.deadlines::-webkit-scrollbar{display:none}
+.dl{flex:0 0 72%;scroll-snap-align:start;background:var(--card);border-radius:18px;padding:14px 16px;border:0;text-align:left;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.dl b{display:block;font-size:16px;line-height:1.35}
+.dl small{display:block;font-size:13px;color:var(--sub);margin-top:2px}
+.dday{flex:none;font-size:13px;font-weight:900;padding:3px 9px;border-radius:999px;background:var(--line);color:var(--ink);white-space:nowrap}
+.dday.hot{background:var(--acc);color:var(--accInk)}
+
+.hints{display:flex;gap:8px;overflow-x:auto;margin:16px -20px 0;padding:0 20px;scrollbar-width:none}
+.hints::-webkit-scrollbar{display:none}
+.hints button{flex:none;height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:none;font-size:15px;white-space:nowrap}
+
+.typebar{display:flex;gap:8px;margin-top:14px}
+.typebar input{flex:1;height:48px;border-radius:24px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px;padding:0 18px}
+.typebar button{height:48px;padding:0 18px;border-radius:24px;border:0;background:var(--acc);color:var(--accInk);font-weight:700}
+
+/* 아래 메뉴 */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(15,18,32,.96);border-top:1px solid var(--line);
+ padding:8px 12px calc(var(--bot) + 8px);display:flex;justify-content:center}
+.tabbar div{display:flex;width:100%;max-width:520px}
+.tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;color:var(--sub);text-decoration:none;font-size:12px;font-weight:700;border-radius:12px}
+.tabbar a svg{width:26px;height:26px}
+.tabbar a[aria-current=page]{color:var(--acc)}
+
+/* 시작 화면 */
+.start{position:fixed;inset:0;z-index:10;border:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+.start .logo{width:96px;height:96px;border-radius:50%;background:var(--acc);display:grid;place-items:center;color:var(--accInk)}
+.start .logo svg{width:44px;height:44px}
+.start b{font-size:32px;font-weight:900;letter-spacing:-.02em}
+.start span{font-size:17px;color:var(--sub)}
+.card{background:var(--card);border-radius:18px;padding:16px;display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;border:0;text-align:left;margin-bottom:22px}
+.card b{display:block;font-size:18px}.card small{display:block;font-size:14px;color:var(--sub);margin-top:2px}
+.soon{flex:none;font-size:14px;font-weight:900;padding:6px 12px;border-radius:999px;background:var(--acc);color:var(--accInk);white-space:nowrap}
+.soon.later{background:var(--line);color:var(--ink)}
+.notices{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:8px}
+.notices button{width:100%;display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--card);border:0;border-radius:16px;padding:12px 14px}
+.tag{flex:none;font-size:12px;font-weight:900;padding:3px 8px;border-radius:8px;background:var(--acc);color:var(--accInk);margin-top:2px}
+.notices span:last-child{font-size:15px;line-height:1.45}
+.more{color:var(--sub);font-size:14px;margin:0 0 22px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header>
-  <h1>Echo Campus</h1>
-  <div class="tabs" role="tablist">
-    <button class="tab" role="tab" id="tHome" aria-selected="true">홈</button>
-    <button class="tab" role="tab" id="tClass" aria-selected="false">수업</button>
-  </div>
-</header>
+<button class="start" id="start">
+  <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg></span>
+  <b>Echo Campus</b>
+  <span>화면 아무 곳이나 누르면 시작해요</span>
+</button>
 
-<section id="home">
-  <button class="mic" id="micHome" aria-label="말하기 시작">눌러서 말하기</button>
-  <p class="hint">처음 누르면 오늘 할 일을 알려드려요</p>
-  <div class="row"><input id="txt" placeholder="말 대신 입력해도 돼요" aria-label="명령 입력"><button id="send">보내기</button></div>
-  <div class="chips" id="chips"></div>
-  <div class="log" id="log" aria-live="polite"></div>
-</section>
+<main class="app">
+  <header class="head">
+    <div class="brand"><b>Echo Campus</b><span id="today"></span></div>
+    <button class="replay" id="replay" aria-label="방금 한 말 다시 듣기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>다시 듣기
+    </button>
+  </header>
 
-<section id="cls" hidden>
-  <div class="slide" aria-live="polite">
-    <div class="n" id="sNum"></div>
-    <h2 id="sTitle"></h2>
-    <div class="fig"><svg id="sFig" role="img" aria-label="슬라이드 그림"></svg></div>
-  </div>
-  <div class="status" id="status" aria-live="assertive">수업 듣기를 누르면 교수님 말을 따라가요</div>
-  <div class="heard" id="heard"></div>
-  <div class="chips">
-    <button id="micClass" aria-pressed="false">수업 듣기 시작</button>
-    <button id="demo">교수님 다음 말 (시연)</button>
-    <button id="explain">설명해줘</button>
-    <button id="prev">이전</button>
-    <button id="next">다음</button>
-  </div>
-  <div class="row"><input id="prof" placeholder="교수님 말 직접 입력" aria-label="교수님 말 입력"><button id="profSend">넣기</button></div>
-  <h3>교수님이 강조한 부분</h3>
-  <ul class="notes" id="notes"><li>아직 없어요</li></ul>
-</section>
-<p class="small">시연용 예시 데이터예요. 실제 서비스에서는 학교 LMS의 과제·강의자료와 연결돼요.</p>
-</div>
+  <section class="stage">
+    <div class="caption" aria-live="polite">
+      <div class="you" id="you"></div>
+      <div class="bot" id="bot">화면을 누르면 오늘 할 일을 알려드려요.</div>
+    </div>
+    <button class="mic" id="mic" aria-label="말하기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg>
+    </button>
+    <div class="state" id="state">눌러서 말하기</div>
+  </section>
+
+  <section aria-label="다음 수업">
+    <div class="sec"><h2>다음 수업</h2><button id="prepBtn">수업 전 알림 듣기</button></div>
+    <button class="card" id="nextCard"></button>
+  </section>
+
+  <section aria-label="다가오는 마감">
+    <div class="sec"><h2>다가오는 마감</h2><button id="readAll">전체 듣기</button></div>
+    <div class="deadlines" id="deadlines"></div>
+  </section>
+
+  <section aria-label="중요한 공지" style="margin-top:22px">
+    <div class="sec"><h2>중요한 공지</h2><button id="readNotice">듣기</button></div>
+    <ul class="notices" id="notices"></ul>
+    <p class="more" id="more"></p>
+  </section>
+
+  <div class="hints" id="hints" aria-label="이렇게 말해보세요" style="margin-top:0"></div>
+  <form class="typebar" id="typebar"><input id="txt" placeholder="말 대신 입력하기" aria-label="명령 입력" enterkeyhint="send"><button>보내기</button></form>
+</main>
+
+<nav class="tabbar" aria-label="메뉴"><div>
+  <a href="index.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
+  <a href="class.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg>수업</a>
+  <a href="tasks.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>과제</a>
+</div></nav>
 
 <script>
 {
+/* ================================================================
+   Echo Campus 홈 — 학교생활 비서
+   1) 과제 알림  2) 수업 전 준비 알림  3) 중요한 공지만 골라 알려주기
+   ================================================================ */
+
+/* ===== 시연용 데이터: 여기만 바꾸면 이름·과목이 바뀌어요 ===== */
+const USER='조이';
+const DAY=864e5, now0=new Date(), today=new Date(now0.toDateString());
+const at=n=>new Date(today.getTime()+n*DAY);
+const left=d=>Math.round((d-today)/DAY);
+const dLabel=d=>{const n=left(d);return n===0?'오늘':n===1?'내일':n===2?'모레':`${n}일 뒤`};
+
+const TASKS=[
+ {c:'AI탐구와응용',t:'생성형 AI 활용 사례 토론 게시글',due:at(0),kind:'post'},
+ {c:'스타트업기업의이해',t:'사업 아이디어 한 장 요약',due:at(1),kind:'file'},
+ {c:'창의적 글쓰기',t:'나를 바꾼 한 장면 에세이',due:at(3),kind:'essay'},
+ {c:'기초실습',t:'2주차 실험 결과 보고서',due:at(4),kind:'file'},
+ {c:'유기화학1',t:'3장 연습문제 풀이',due:at(6),kind:'file'}].sort((a,b)=>a.due-b.due);
+const ALERT_AT=[3,1,0]; /* 마감 3일 전, 하루 전, 당일에 알려요 */
+
+/* ===== 내 시간표 (요일 0=일 1=월 … 5=금, 시작·끝은 24시간) =====
+   short는 줄여 부르는 이름이에요. way에 강의실 가는 길을 적으면 수업 전에 읽어줘요. */
+const SCHEDULE=[
+ {d:1,s:'09:00',e:'11:00',c:'혁신의 탄생',short:'혁신',room:'정공관 319호',way:''},
+ {d:1,s:'11:00',e:'13:00',c:'창의적 글쓰기',short:'창글',room:'인문관 1314호',way:''},
+ {d:1,s:'13:00',e:'15:00',c:'스타트업기업의이해',short:'스타트업',room:'교양관 6208호',way:''},
+ {d:1,s:'15:00',e:'19:00',c:'기초실습',short:'실습',room:'과학관 7413호',way:''},
+ {d:2,s:'15:00',e:'18:00',c:'일반생물학',short:'일생',room:'과학관 7310호',way:''},
+ {d:3,s:'10:00',e:'11:00',c:'AI탐구와응용',short:'AI',room:'정공관 117호',way:''},
+ {d:3,s:'11:00',e:'12:00',c:'창의적 글쓰기',short:'창글',room:'인문관 1314호',way:''},
+ {d:3,s:'12:00',e:'13:00',c:'스타트업기업의이해',short:'스타트업',room:'교양관 6208호',way:''},
+ {d:3,s:'15:00',e:'17:00',c:'건강식품학개론',short:'건강식품',room:'과학관 7310호',way:''},
+ {d:5,s:'09:00',e:'11:00',c:'AI탐구와응용',short:'AI',room:'정공관 117호',way:''},
+ {d:5,s:'14:00',e:'17:00',c:'유기화학1',short:'유기',room:'약학관 8305호',way:''}]
+ .map(x=>{const [h,m]=x.s.split(':').map(Number);return {...x,h,m,start:h*60+m}});
+
+/* ===== 시연 모드: 발표할 때 "곧 수업"이 나오게 가짜 시계를 써요 =====
+   DEMO.on=true면 아래 요일·시각부터 시계가 흘러가요. 실제로 쓸 땐 on:false */
+const DEMO={on:true,day:1,time:'10:48'}; /* 월요일 10시 48분 → 12분 뒤 창의적 글쓰기 */
+const T0=Date.now();
+function clock(){if(!DEMO.on){const n=new Date();return {day:n.getDay(),mins:n.getHours()*60+n.getMinutes()}}
+ const [h,m]=DEMO.time.split(':').map(Number);return {day:DEMO.day,mins:h*60+m+Math.floor((Date.now()-T0)/60000)}}
+const DAYS='일월화수목금토';
+
+/* 공지. tag가 '일반'이 아니면 중요한 공지로 골라서 먼저 알려줘요 */
+const NOTICES=[
+ {c:'유기화학1',tag:'시험',text:'다음 주 금요일 수업 시작할 때 쪽지시험이 있어요. 범위는 1장부터 3장까지예요.'},
+ {c:'일반생물학',tag:'휴강',text:'다음 주 화요일 수업은 휴강이에요. 보강 일정은 따로 알려준대요.'},
+ {c:'건강식품학개론',tag:'자료',text:'4주차 강의자료가 올라왔어요.'},
+ {c:'창의적 글쓰기',tag:'과제',text:'에세이 분량이 1500자에서 1200자로 줄었어요.'},
+ {c:'학생지원팀',tag:'일반',text:'중앙도서관 3층 열람실 의자 교체 공사 안내'},
+ {c:'약학과 학생회',tag:'일반',text:'학과 MT 참가 신청 안내'},
+ {c:'총학생회',tag:'일반',text:'겨울 간식 행사 신청 안내'}];
+const IMPORTANT=NOTICES.filter(n=>n.tag!=='일반'), OTHERS=NOTICES.filter(n=>n.tag==='일반');
+
+/* ===== 공통 도구 ===== */
 const $=id=>document.getElementById(id);
-const DAY=864e5, now=new Date();
-const dLabel=d=>{const n=Math.round((d-new Date(now.toDateString()))/DAY);return n===0?'오늘':n===1?'내일':n===2?'모레':`${n}일 뒤, ${d.getMonth()+1}월 ${d.getDate()}일`};
-const at=n=>new Date(new Date(now.toDateString()).getTime()+n*DAY);
-const user='민지';
-const tasks=[
- {c:'경제학원론',t:'수요와 공급 문제풀이',due:at(1)},
- {c:'창의적 글쓰기',t:'나를 바꾼 한 장면 에세이, 1500자',due:at(4)},
- {c:'통계학입문',t:'설문 분석 레포트',due:at(10)}];
-const notices=['경제학원론: 다음 주 화요일 쪽지시험이 있어요.','통계학입문: 이번 주 목요일은 휴강이에요.'];
-const schedule='오늘은 오전 10시 경제학원론, 인문관 302호. 오후 2시 창의적 글쓰기, 학생회관 201호예요.';
-const examNotes=[];
-
-/* 음성 출력 */
-let speaking=false;
-function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=1.05;u.onstart=()=>speaking=true;u.onend=u.onerror=()=>speaking=false;speechSynthesis.speak(u)}catch(e){}}
-function add(t,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=t;$('log').prepend(d)}
-function say(t){add(t,'bot');speak(t)}
-function beep(f=880){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.15,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.25);o.start();o.stop(a.currentTime+.26)}catch(e){}}
-const buzz=()=>{try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}};
-
-/* 음성 인식 */
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const bat=w=>{const ch=w.trim().slice(-1);if(/[0-9]/.test(ch))return '013678'.includes(ch);const c=ch.charCodeAt(0);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28!==0};
+const eun=w=>w+(bat(w)?'은':'는'), ieyo=w=>w+(bat(w)?'이에요':'예요');
+const tLabel=x=>`${x.h<12?'오전':'오후'} ${x.h>12?x.h-12:x.h}시${x.m?` ${x.m}분`:''}`;
+const minsTo=x=>x.start-clock().mins;
+const dayClasses=d=>SCHEDULE.filter(x=>x.d===d).sort((a,b)=>a.start-b.start);
+const nextClass=()=>dayClasses(clock().day).find(x=>minsTo(x)>0);
+const findClass=q=>SCHEDULE.find(x=>q.includes(x.c)||q.includes(x.short)||q.includes(x.c.slice(0,3)));
+const daySay=d=>{const l=dayClasses(d);return l.length?l.map(x=>`${tLabel(x)} ${x.c}, ${x.room}`).join('. ')+'.':'수업이 없어요.'};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-function makeRec(cont,onText,onEnd){if(!SR)return null;const r=new SR();r.lang='ko-KR';r.continuous=cont;r.interimResults=false;
- r.onresult=e=>{const t=e.results[e.results.length-1][0].transcript.trim();if(t&&!speaking)onText(t)};
- r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')say('마이크를 쓸 수 없어요. 입력창이나 버튼으로 시연하거나, 이 페이지를 https 주소에서 열어주세요.')};
- r.onend=onEnd;return r}
 
-/* 홈: 대화 */
-let greeted=false, guide=null;
-function greet(){const n=tasks.slice().sort((a,b)=>a.due-b.due)[0];say(`반갑습니다 ${user}님. 가장 가까운 마감은 ${dLabel(n.due)}, ${n.c} ${n.t}예요. 무엇을 도와드릴까요?`)}
+/* ===== 목소리 ===== */
+let VOICE=null;
+function pickVoice(){const vs=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));if(!vs.length)return;
+ const rank=v=>(/premium|프리미엄/i.test(v.name)?3:/enhanced|향상/i.test(v.name)?2:/google/i.test(v.name)?1:0);
+ VOICE=vs.sort((a,b)=>rank(b)-rank(a))[0]}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+let speaking=false,speakId=0;
+function speak(t,rate,after){try{speechSynthesis.cancel();const id=++speakId;
+ const parts=t.split(/(?<=[.?!])\s+/).filter(Boolean);let i=0;speaking=true;
+ const next=()=>{if(id!==speakId)return;if(i>=parts.length){speaking=false;after&&after();return}
+  const u=new SpeechSynthesisUtterance(parts[i++]);u.lang='ko-KR';if(VOICE)u.voice=VOICE;u.rate=rate||1;u.pitch=1.05;
+  u.onend=()=>setTimeout(next,120);u.onerror=()=>{speaking=false;after&&after()};speechSynthesis.speak(u)};
+ next()}catch(e){speaking=false;after&&after()}}
+
+/* ===== 화면 상태와 말하기 ===== */
+const mic=$('mic');
+function setState(s){mic.classList.toggle('listen',s==='listen');mic.classList.toggle('talk',s==='talk');
+ $('state').textContent={listen:'듣고 있어요',talk:'말하는 중',idle:'눌러서 말하기'}[s]}
+const history=[];let handsFree=true,pending=null;
+/* ask: 대답(응/아니)을 기다리는 질문. yes면 실행할 일을 pending에 넣어둬요 */
+function say(t,after,keep=true){if(keep)history.push(t);$('bot').textContent=t;setState('talk');
+ speak(t,0,()=>{setState('idle');after?after():(handsFree&&listen())})}
+function ask(t,onYes){pending=onYes;say(t)}
+function heard(t){$('you').textContent='나: '+t}
+function replay(slow,back=1){const t=history[history.length-back];if(!t)return say('아직 다시 들려드릴 말이 없어요.',null,false);
+ $('bot').textContent=t;setState('talk');speak(t,slow?.8:1,()=>{setState('idle');handsFree&&listen()})}
+function goPage(url,msg){handsFree=false;try{rec&&rec.abort()}catch(e){}say(msg,()=>location.href=url);setTimeout(()=>location.href=url,5000)}
+
+/* ===== 1) 과제 알림 ===== */
+function alertText(){const out=[];
+ TASKS.filter(k=>left(k.due)===0).forEach(k=>out.push(`${eun(k.c+' '+k.t)} 오늘 마감이에요! 꼭 챙겨요.`));
+ TASKS.filter(k=>left(k.due)===1).forEach(k=>out.push(`${eun(k.c+' '+k.t)} 내일까지예요.`));
+ TASKS.filter(k=>left(k.due)===3).forEach(k=>out.push(`${eun(k.c+' '+k.t)} 사흘 남았어요.`));
+ return out}
+const listTasks=()=>{const wk=TASKS.filter(t=>left(t.due)<7);say(`이번 주에 할 과제는 ${wk.length}개예요. `+wk.map((t,i)=>`${i+1}번, ${t.c} ${t.t}, ${dLabel(t.due)}까지.`).join(' '))};
+
+/* ===== 2) 수업 전 준비 알림 ===== */
+function prepText(x){const m=minsTo(x);const notes=store.get('echo_examNotes',[]);
+ let t=`${m}분 뒤에 ${x.c} 수업이에요. 강의실은 ${x.room}.${x.way?' '+x.way:''}`;
+ const due=TASKS.find(k=>(k.c===x.c||x.c.includes(k.c))&&left(k.due)<=3);if(due)t+=` 참, 이 수업 과제 ${eun(due.t)} ${dLabel(due.due)}까지예요.`;
+ return {t,notes}}
+function prepAlert(x){const {t,notes}=prepText(x);
+ if(notes.length)ask(t+` 지난 시간에 교수님이 시험에 나온다고 한 게 ${notes.length}개 있어요. 가면서 들을래요?`,()=>say('시험 포인트예요. '+notes.join(' 그리고 ')));
+ else say(t+' 수업이 시작되면 수업 시작이라고 말해주세요. 슬라이드를 따라가 드릴게요.')}
+/* 수업 10분 전이 되면, 하루에 한 번 먼저 알려줘요 */
+setInterval(()=>{const x=nextClass();if(!x||minsTo(x)>10||!$('start').hidden||speaking)return;
+ const key='echo_prep_'+(DEMO.on?'demo'+T0:today.toDateString())+x.c+x.start;if(store.get(key,false))return;store.set(key,true);
+ try{rec&&rec.abort()}catch(e){}prepAlert(x)},20000);
+
+/* ===== 3) 중요한 공지만 골라 알려주기 ===== */
+function noticeSay(){ask(`새 공지 ${NOTICES.length}개 중에 중요한 건 ${IMPORTANT.length}개예요. `+IMPORTANT.map(n=>`${n.tag}, ${n.c}. ${n.text}`).join(' ')+` 나머지 ${OTHERS.length}개도 들을래요?`,
+ ()=>say(OTHERS.map(n=>`${n.c}, ${n.text}`).join('. ')+'.'))}
+
+/* ===== 첫 인사: 짧게 요약하고, 뭘 먼저 들을지 물어봐요 ===== */
+function greet(){const d0=TASKS.filter(k=>left(k.due)===0).length,d1=TASKS.filter(k=>left(k.due)===1).length;
+ let t=`${USER}님, 안녕하세요!`;
+ t+=d0||d1?` 오늘 마감 과제가 ${d0}개, 내일 마감이 ${d1}개 있어요.`:' 급한 과제는 없어요.';
+ const nx=nextClass();if(nx)t+=` 다음 수업은 ${tLabel(nx)} ${nx.c}, ${ieyo(nx.room)}.`;
+ if(IMPORTANT.length)t+=` 중요한 공지도 ${IMPORTANT.length}개 있어요.`;
+ t+=' 과제, 수업, 공지 중에 뭐부터 들을까요?';say(t)}
+
+/* ===== 말 알아듣기 ===== */
 function handle(q){
- add(q,'me');const has=(...k)=>k.some(x=>q.includes(x));
- if(guide)return guideStep(q);
- if(has('수업 시작','수업 모드','수업 들을')){go('cls');return say('수업 모드로 바꿨어요. 수업 듣기 시작 버튼을 누르세요.')}
- if(has('시험')&&has('뭐','알려','말해')){return say(examNotes.length?'교수님이 강조한 부분이에요. '+examNotes.join(' 그리고 '):'아직 교수님이 시험에 나온다고 한 내용이 없어요.')}
- const course=tasks.find(t=>q.includes(t.c)||q.includes(t.c.slice(0,2)));
- if(has('글쓰기')&&has('시작','도와','하자','할래'))return startGuide();
- if(has('언제까지','마감')&&course)return say(`${course.c} ${course.t}는 ${dLabel(course.due)}까지예요.`);
- if(has('과제','할 일','해야')){const wk=tasks.filter(t=>t.due-now<7*DAY);return say(`이번 주 과제는 ${wk.length}개예요. `+wk.map((t,i)=>`${i+1}번, ${t.c} ${t.t}, ${dLabel(t.due)}까지.`).join(' '))}
- if(has('공지'))return say(`새 공지 ${notices.length}개예요. `+notices.join(' '));
- if(has('시간표','오늘 수업','강의실'))return say(schedule);
- if(has('다시'))return say($('log').querySelector('.bot')?.textContent||'아직 드린 말이 없어요.');
- if(has('도움','뭐 할 수','기능'))return say('과제, 마감, 공지, 시간표를 물어보거나, 창의적 글쓰기 과제 시작할래, 수업 시작 이라고 말해보세요.');
- say('잘 못 알아들었어요. 이번 주 과제 말해줘, 처럼 말해보세요.')}
-const Q=['좋아요, 창의적 글쓰기 과제를 시작할게요. 주제는 나를 바꾼 한 장면이에요. 먼저, 떠오르는 장면 하나를 말해주세요.','그 순간 어떤 감정이 들었나요?','그 일 이후로 지금 달라진 점은 뭔가요?'];
-function startGuide(){guide=[];say(Q[0])}
-function guideStep(q){if(q.includes('그만')){guide=null;return say('가이드를 멈췄어요.')}
- guide.push(q);if(guide.length<3)return say(Q[guide.length]);
- const [a,b,c]=guide;guide=null;
- say(`말씀하신 내용으로 개요를 만들었어요. 1문단, 장면: ${a}. 2문단, 그때의 감정: ${b}. 3문단, 달라진 나: ${c}. 이제 1문단부터 말로 써볼까요? 글은 ${user}님이 쓰고, 저는 순서만 잡아드려요.`)}
+ heard(q);const has=(...k)=>k.some(x=>q.includes(x));
+ if(pending){const f=pending;pending=null;
+  if(/^(응|어|네|예|그래|좋아|들려|들을|읽어|해줘|ㅇㅇ)/.test(q)||has('들려줘','들을래','좋아'))return f();
+  if(/^(아니|괜찮|됐어|싫어|ㄴㄴ)/.test(q))return say('알겠어요. 필요하면 언제든 불러주세요.')}
+ if(has('천천히'))return replay(true);
+ if(has('아까','두 번 전'))return replay(false,2);
+ if(has('다시','뭐라고','한 번 더'))return replay(false);
+ if(has('그만','조용','멈춰')){handsFree=false;return say('네, 잠깐 쉴게요. 필요하면 가운데 버튼을 눌러주세요.',()=>{})}
+ const cls=findClass(q);
+ const k=TASKS.find(t=>q.includes(t.c)||q.includes(t.c.slice(0,2)));
+ /* 이동 */
+ if(has('수업 시작','수업 들을','수업 화면'))return goPage('class.html','수업 화면으로 이동할게요.');
+ const kind=has('게시','토론')?'post':has('보고서','레포트','파일','자료 만들','문서','발표')?'file':has('에세이','글쓰기','글 쓰','작문')?'essay':null;
+ if(has('쓰자','쓸래','쓰기','작성','만들')&&(kind||k)){const it={kind:kind||k.kind,task:k?`${k.c} ${k.t}`:null};store.set('echo_intent',it);
+  return goPage('tasks.html',`${it.task?it.task+', ':''}과제 화면으로 이동할게요.`)}
+ if(has('과제 화면'))return goPage('tasks.html','과제 화면으로 이동할게요.');
+ /* 수업 전 준비 */
+ if(has('준비','가는 길','어떻게 가','길 알려'))return cls?say(`${eun(cls.c)} ${ieyo(cls.room)}.${cls.way?' '+cls.way:''}`):(nextClass()?prepAlert(nextClass()):say('오늘 남은 수업은 없어요.'));
+ if(has('강의실','어디','언제')&&cls){const all=SCHEDULE.filter(x=>x.c===cls.c);return say(`${eun(cls.c)} `+all.map(x=>`${DAYS[x.d]}요일 ${tLabel(x)}`).join(', ')+`, ${ieyo(cls.room)}.`)}
+ const dq=has('내일')?(clock().day+1)%7:[...DAYS].findIndex(c=>q.includes(c+'요일'));
+ if(dq>=0&&has('수업','시간표','뭐'))return say(`${has('내일')?'내일':DAYS[dq]+'요일'} 수업은 `+daySay(dq));
+ if(has('시간표','오늘 수업'))return say('오늘 수업은 '+daySay(clock().day));
+ if(has('다음 수업','다음 강의','수업')){const nx=nextClass();return nx?prepAlert(nx):say('오늘 남은 수업은 없어요. 수고했어요!')}
+ /* 공지 */
+ if(has('공지','소식','휴강','새 자료','강의자료'))return noticeSay();
+ /* 과제 */
+ if(has('이번 주'))return listTasks();
+ if(has('알림'))return say(alertText().join(' ')||'지금 알려드릴 과제 알림은 없어요.');
+ if(has('언제','마감')&&k)return say(`${eun(k.c+' '+k.t)} ${dLabel(k.due)}까지예요.`);
+ if(has('과제','할 일','해야','마감')){const a=alertText();return a.length?say(a.join(' ')+' 다른 과제까지 다 들으려면 이번 주 과제라고 말해주세요.'):listTasks()}
+ if(has('시험')){const n=store.get('echo_examNotes',[]);return say(n.length?'교수님이 시험에 나온다고 한 부분이에요. '+n.join(' 그리고 '):'아직 저장된 시험 포인트가 없어요. 수업 화면에서 자동으로 저장돼요.')}
+ if(has('도움','뭐 할 수','기능','명령'))return say('과제, 수업, 공지 중에 하나를 말해보세요. 다음 수업 어디야, 강의실 가는 길, 중요한 공지, 이번 주 과제, 다시 말해줘, 천천히 다시도 돼요.');
+ say('음, 잘 못 들었어요. 과제, 수업, 공지 중에 하나를 말해줄래요?')}
 
-let recH=null,listening=false;
-$('micHome').onclick=()=>{if(!greeted){greeted=true;return greet()}
- if(listening){recH&&recH.stop();return}
- recH=makeRec(false,handle,()=>{listening=false;$('micHome').classList.remove('on');$('micHome').textContent='눌러서 말하기'});
- if(!recH)return say('이 브라우저는 음성 인식을 지원하지 않아요. 크롬에서 열거나 입력창을 써주세요.');
- speechSynthesis.cancel();try{recH.start();listening=true;$('micHome').classList.add('on');$('micHome').textContent='듣고 있어요'}catch(e){}};
-const send=()=>{const v=$('txt').value.trim();if(v){$('txt').value='';handle(v)}};
-$('send').onclick=send;$('txt').onkeydown=e=>{if(e.key==='Enter')send()};
-$('chips').innerHTML=['이번 주 과제 말해줘','경제학 과제 언제까지야?','공지 읽어줘','오늘 시간표','창의적 글쓰기 과제 시작할래','시험에 나온다고 한 거 뭐였지?'].map(c=>`<button>${c}</button>`).join('');
-$('chips').onclick=e=>{if(e.target.tagName==='BUTTON')handle(e.target.textContent)};
+/* ===== 음성 인식: 대답이 끝나면 자동으로 다시 들어요 ===== */
+let rec=null,listening=false;
+function listen(){if(listening||!SR)return;rec=new SR();rec.lang='ko-KR';rec.interimResults=false;
+ rec.onresult=e=>{const t=e.results[0][0].transcript.trim();if(t&&!speaking)handle(t)};
+ rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){handsFree=false;say('마이크를 쓸 수 없어요. 설정에서 마이크를 허용하거나 아래 입력창을 써주세요.',()=>{})}};
+ rec.onend=()=>{listening=false;if($('state').textContent==='듣고 있어요')setState('idle')};
+ try{rec.start();listening=true;setState('listen')}catch(e){}}
+mic.onclick=()=>{if(listening){rec.stop();return}speechSynthesis.cancel();handsFree=true;
+ if(!SR)return say('이 브라우저는 음성 인식을 지원하지 않아요. 아래 입력창을 써주세요.',()=>{});listen()};
 
-/* 수업: 슬라이드 따라가기 */
-const S=[
- {t:'3주차: 수요와 공급',k:['오늘','3주차','수요와 공급','시작'],g:null,d:'표지 슬라이드예요. 오늘 주제는 수요와 공급입니다.'},
- {t:'수요의 법칙',k:['수요의 법칙','가격이 오르면','수요량','줄어','소비자'],g:'down',d:'수요곡선 그래프예요. 가로축은 수량, 세로축은 가격이고, 선이 왼쪽 위에서 오른쪽 아래로 내려가요. 가격이 오를수록 사려는 양이 줄어든다는 뜻이에요.'},
- {t:'공급의 법칙',k:['공급','공급량','생산자','늘립','늘어'],g:'up',d:'공급곡선 그래프예요. 선이 왼쪽 아래에서 오른쪽 위로 올라가요. 가격이 오를수록 팔려는 양이 늘어난다는 뜻이에요.'},
- {t:'시장 균형',k:['균형','만나는','교차','균형가격','거래량'],g:'cross',d:'수요곡선과 공급곡선이 X자로 만나요. 만나는 점이 균형점이고, 그 높이가 균형가격, 그 위치가 균형거래량이에요.'},
- {t:'가격 상한제',k:['상한','최고가격','정부','규제','초과수요','부족'],g:'ceil',d:'균형가격보다 낮은 곳에 가로선이 그어져 있어요. 이게 가격 상한선이고, 그 높이에서 수요량이 공급량보다 많아 부족한 구간이 표시돼 있어요.'}];
-const script=['자, 오늘은 3주차, 수요와 공급을 배워볼게요.','먼저 수요의 법칙입니다. 가격이 오르면 소비자의 수요량은 줄어들죠.','여기 보면, 이 그래프처럼 오른쪽 아래로 내려가요.','이번엔 공급이에요. 생산자는 가격이 오르면 공급량을 늘립니다.','이 그래프는 반대로 오른쪽 위로 올라가죠.','두 곡선이 만나는 점이 바로 균형이에요. 여기서 균형가격이 정해집니다.','마지막으로 정부가 최고가격, 즉 가격 상한을 정하면 어떻게 될까요?','여기 보면 부족한 만큼이 생기죠. 이거 시험에 나옵니다.'];
-let cur=0,si=0;
-function draw(){const s=S[cur];$('sNum').textContent=`경제학원론 · ${cur+1} / ${S.length}`;$('sTitle').textContent=s.t;
- const ax='<line x1="40" y1="10" x2="40" y2="160" stroke="currentColor" stroke-width="2"/><line x1="40" y1="160" x2="300" y2="160" stroke="currentColor" stroke-width="2"/><text x="6" y="20" font-size="12" fill="currentColor">가격</text><text x="270" y="176" font-size="12" fill="currentColor">수량</text>';
- const D='<line x1="60" y1="25" x2="280" y2="150" stroke="#4f8ef7" stroke-width="4"/>',U='<line x1="60" y1="150" x2="280" y2="25" stroke="#ff7a59" stroke-width="4"/>';
- const g={down:ax+D,up:ax+U,cross:ax+D+U+'<circle cx="170" cy="87" r="7" fill="#ffd84a"/>',ceil:ax+D+U+'<line x1="40" y1="120" x2="300" y2="120" stroke="#ffd84a" stroke-width="3" stroke-dasharray="6 4"/><text x="200" y="114" font-size="12" fill="currentColor">상한선</text>'}[s.g];
- $('sFig').setAttribute('viewBox','0 0 320 180');$('sFig').innerHTML=g||'<text x="160" y="95" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">수요와 공급</text>';
- $('sFig').setAttribute('aria-label',s.d)}
-function setStatus(t){$('status').textContent=t}
-function moveTo(i,why){if(i<0||i>=S.length)return;cur=i;draw();beep();setStatus(`${i+1}번 슬라이드로 넘어갔어요: ${S[i].t}`);speak(`${i+1}번, ${S[i].t}`)}
-const score=(s,q)=>s.k.filter(k=>q.includes(k)).length;
-function hear(q){
- $('heard').textContent='들은 말: '+q;
- if(/설명|그래프 뭐|무슨 그래프/.test(q)&&q.length<20){return explain()}
- if(/지금 몇/.test(q))return speak(`지금 ${cur+1}번, ${S[cur].t}`);
- if(/^다음 슬라이드|^이전 슬라이드/.test(q))return moveTo(cur+(q.startsWith('다음')?1:-1));
- let best=cur,bs=score(S[cur],q);
- for(let i=Math.max(0,cur-2);i<=Math.min(S.length-1,cur+2);i++){const v=score(S[i],q);if(v>bs&&v>=2){best=i;bs=v}}
- if(best!==cur)moveTo(best);
- if(/시험에 나|중요해|꼭 외워/.test(q)){examNotes.push(`${S[cur].t}: ${q}`);renderNotes();buzz();beep(1200);setStatus('교수님이 시험에 나온다고 했어요. 노트에 저장했어요.')}
- else if(/여기 보면|이 그래프|이거|이 부분|이쪽/.test(q)&&S[cur].g){buzz();setStatus('교수님이 그림을 가리키고 있어요. 설명해줘 라고 하면 들려드려요.')}}
-function explain(){setStatus('설명 중: '+S[cur].t);speak(S[cur].d)}
-function renderNotes(){$('notes').innerHTML=examNotes.map(n=>'<li></li>').join('');[...$('notes').children].forEach((li,i)=>li.textContent=examNotes[i])}
-$('explain').onclick=explain;$('prev').onclick=()=>moveTo(cur-1);$('next').onclick=()=>moveTo(cur+1);
-$('demo').onclick=()=>{if(si>=script.length){si=0;cur=0;draw();examNotes.length=0;$('notes').innerHTML='<li>아직 없어요</li>'}hear(script[si++])};
-const ps=()=>{const v=$('prof').value.trim();if(v){$('prof').value='';hear(v)}};
-$('profSend').onclick=ps;$('prof').onkeydown=e=>{if(e.key==='Enter')ps()};
-let recC=null,on=false;
-$('micClass').onclick=()=>{if(on){on=false;recC&&recC.stop();$('micClass').setAttribute('aria-pressed','false');$('micClass').textContent='수업 듣기 시작';return setStatus('수업 듣기를 멈췄어요')}
- recC=makeRec(true,hear,()=>{if(on)try{recC.start()}catch(e){}});
- if(!recC)return setStatus('이 브라우저는 음성 인식을 지원하지 않아요. 시연 버튼을 써주세요.');
- try{recC.start();on=true;$('micClass').setAttribute('aria-pressed','true');$('micClass').textContent='듣는 중 (누르면 멈춤)';setStatus('교수님 말을 듣고 있어요')}catch(e){}};
+/* ===== 화면 그리기 ===== */
+function renderNext(){const x=nextClass(),c=$('nextCard');c.innerHTML='';
+ const tx=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');tx.append(b,s);
+ const p=document.createElement('span');p.className='soon';
+ if(x){const m=minsTo(x);b.textContent=x.c;s.textContent=`${tLabel(x)} · ${x.room}`;p.textContent=m<60?`${m}분 후`:`${Math.floor(m/60)}시간 후`;if(m>10)p.classList.add('later');
+  c.setAttribute('aria-label',`다음 수업 ${x.c}, ${tLabel(x)}, ${x.room}. 누르면 가는 길을 알려줘요`);c.onclick=()=>prepAlert(x)}
+ else{b.textContent='오늘 남은 수업 없음';s.textContent='수고했어요!';p.textContent='끝';p.classList.add('later');c.onclick=()=>say('오늘 남은 수업은 없어요.')}
+ c.append(tx,p)}
+function renderDeadlines(){const box=$('deadlines');box.innerHTML='';TASKS.forEach(k=>{const n=left(k.due);
+ const b=document.createElement('button');b.className='dl';b.setAttribute('aria-label',`${k.c}, ${k.t}, ${dLabel(k.due)} 마감`);
+ const tx=document.createElement('div'),t=document.createElement('b'),s=document.createElement('small');t.textContent=k.t;s.textContent=k.c;tx.append(t,s);
+ const d=document.createElement('span');d.className='dday'+(n<=3?' hot':'');d.textContent=n===0?'D-DAY':'D-'+n;
+ b.append(tx,d);b.onclick=()=>say(`${eun(k.c+' '+k.t)} ${dLabel(k.due)}까지예요.`);box.appendChild(b)})}
+function renderNotices(){const ul=$('notices');ul.innerHTML='';IMPORTANT.forEach(n=>{const li=document.createElement('li'),b=document.createElement('button');
+ const g=document.createElement('span');g.className='tag';g.textContent=n.tag;const t=document.createElement('span');t.textContent=`${n.c} · ${n.text}`;
+ b.append(g,t);b.onclick=()=>say(`${n.c}. ${n.text}`);li.appendChild(b);ul.appendChild(li)});
+ $('more').textContent=`일반 공지 ${OTHERS.length}개는 접어뒀어요`}
 
-/* 탭 */
-function go(v){$('home').hidden=v!=='home';$('cls').hidden=v!=='cls';$('tHome').setAttribute('aria-selected',v==='home');$('tClass').setAttribute('aria-selected',v==='cls')}
-$('tHome').onclick=()=>go('home');$('tClass').onclick=()=>go('cls');
-draw();
+$('replay').onclick=()=>replay(false);
+$('readAll').onclick=listTasks;
+$('readNotice').onclick=noticeSay;
+$('prepBtn').onclick=()=>{const x=nextClass();x?prepAlert(x):say('오늘 남은 수업은 없어요.')};
+$('typebar').onsubmit=e=>{e.preventDefault();const v=$('txt').value.trim();if(v){$('txt').value='';$('txt').blur();handle(v)}};
+$('hints').innerHTML=['과제','다음 수업','공지','강의실 가는 길','이번 주 과제','천천히 다시'].map(c=>`<button>${c}</button>`).join('');
+$('hints').onclick=e=>{if(e.target.tagName==='BUTTON')handle(e.target.textContent)};
+
+const d=new Date();$('today').textContent=DEMO.on?`${DAYS[DEMO.day]}요일 · 시연 모드`:`${d.getMonth()+1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`;
+renderNext();renderDeadlines();renderNotices();setState('idle');setInterval(renderNext,30000);
+$('start').onclick=()=>{$('start').hidden=true;greet()};
 }
 </script>
 </body>
