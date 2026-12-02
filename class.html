@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>수업 보조 - 말로 듣는 학습 앱</title>
+  <!-- 브라우저에서 .pptx 압축 내부 XML을 읽기 위한 JSZip -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -13,6 +15,7 @@
       --accent: #38bdf8;
       --warn: #facc15;
       --ok: #4ade80;
+      --pink: #f472b6;
     }
     * { box-sizing: border-box; }
     body {
@@ -21,10 +24,10 @@
       background: var(--bg);
       color: var(--text);
       padding: 20px;
-      padding-bottom: 90px;
+      padding-bottom: 95px;
     }
     h1 { font-size: 1.35rem; margin: 0 0 6px; }
-    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 18px; }
+    .sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 18px; }
     .card {
       background: var(--card);
       border-radius: 14px;
@@ -33,17 +36,20 @@
       border: 1px solid rgba(255,255,255,0.08);
     }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    button {
+    button, .file-label {
       border: none;
       border-radius: 10px;
       padding: 10px 14px;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
       background: var(--accent);
       color: #082f49;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
-    button.secondary {
+    button.secondary, .file-label.secondary {
       background: #334155;
       color: var(--text);
     }
@@ -51,6 +57,7 @@
       background: #ef4444;
       color: #fff;
     }
+    input[type="file"] { display: none; }
     .status-badge {
       display: inline-block;
       padding: 4px 10px;
@@ -68,7 +75,16 @@
       font-size: 1.05rem;
       font-weight: 700;
       color: var(--accent);
+      margin-top: 12px;
+    }
+    .slide-preview {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.7);
+      padding: 10px 12px;
+      border-radius: 8px;
       margin-top: 8px;
+      line-height: 1.45;
     }
     .transcript {
       min-height: 64px;
@@ -88,8 +104,18 @@
       border: 1px solid var(--warn);
       color: #fef08a;
     }
-    ul { padding-left: 18px; margin: 8px 0 0; }
-    li { margin-bottom: 8px; line-height: 1.45; }
+    ul { padding-left: 18px; margin: 10px 0 0; }
+    li { margin-bottom: 10px; line-height: 1.45; }
+    .tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-right: 6px;
+    }
+    .tag.exam { background: rgba(244, 114, 182, 0.2); color: var(--pink); }
+    .tag.important { background: rgba(56, 189, 248, 0.2); color: var(--accent); }
     .meta { font-size: 0.78rem; color: var(--muted); }
     .bottom-nav {
       position: fixed;
@@ -119,18 +145,37 @@
   <div class="row" style="justify-content: space-between;">
     <div>
       <h1>🎧 실시간 수업 청취 보조</h1>
-      <div class="sub">슬라이드 전환 안내 · “이 그래프” 진동 알림 · “시험에 나와요” 자동 저장</div>
+      <div class="sub">PPT 업로드 · 슬라이드 자동 전환 · “이 그래프” 진동 · “시험/중요” 자동 저장</div>
     </div>
     <span id="micBadge" class="status-badge">대기 중</span>
   </div>
 
+  <!-- PPT 업로드 카드 -->
+  <div class="card">
+    <div class="row" style="justify-content: space-between;">
+      <div>
+        <strong>📂 강의 PPT 업로드 (.pptx)</strong>
+        <div class="meta" id="pptFileInfo">현재 기본 샘플 슬라이드가 로드되어 있습니다.</div>
+      </div>
+      <label class="file-label secondary" for="pptInput">PPT 파일 선택</label>
+      <input type="file" id="pptInput" accept=".pptx" />
+    </div>
+  </div>
+
+  <!-- 실시간 수업 컨트롤 & 슬라이드 -->
   <div class="card">
     <div class="row">
       <button id="startBtn">수업 듣기 시작</button>
       <button id="stopBtn" class="secondary">일시정지</button>
-      <button id="simSlideBtn" class="secondary">슬라이드 넘김 시뮬레이션</button>
+      <button id="prevSlideBtn" class="secondary">◀ 이전</button>
+      <button id="nextSlideBtn" class="secondary">다음 슬라이드 ▶</button>
     </div>
-    <div class="slide-box" id="currentSlide">현재 슬라이드: 1강 · 약동학 개론 (1/12)</div>
+
+    <div class="slide-box" id="currentSlide">현재 슬라이드: 약동학 개론 (1/4)</div>
+    <div class="slide-preview" id="slideBodyPreview">
+      약물이 체내에 들어와 흡수·분포·대사·배설(ADME)되는 과정을 시간 경과에 따라 다룹니다.
+    </div>
+
     <div class="transcript" id="liveTranscript">실시간 인식된 강의 내용이 여기에 표시됩니다...</div>
 
     <div class="graph-banner" id="graphBanner">
@@ -142,9 +187,10 @@
     </div>
   </div>
 
+  <!-- 자동 저장 노트 -->
   <div class="card">
     <div class="row" style="justify-content: space-between;">
-      <strong>⭐ “시험에 나와요” 자동 저장 노트</strong>
+      <strong>⭐ 자동 저장된 핵심 포인트 (시험 · 중요)</strong>
       <button id="clearNotesBtn" class="danger" style="padding: 6px 10px; font-size: 0.8rem;">전체 삭제</button>
     </div>
     <ul id="examNotesList"></ul>
@@ -159,32 +205,51 @@
   <script>
     const STORAGE_KEY = "hackathon_exam_notes_v1";
 
-    // 발표 시연용 샘플 슬라이드 목록
-    const slides = [
-      { title: "약동학 개론 (1/12)", graphDesc: "혈중 약물 농도-시간 곡선에서 최고혈중농도(Cmax)와 반감기를 보여줍니다." },
-      { title: "흡수(Absorption)와 생체이용률 (2/12)", graphDesc: "경구 투여와 정맥 투여의 AUC 차이를 비교하는 그래프입니다." },
-      { title: "분포(Distribution)와 분포용적 (3/12)", graphDesc: "분포용적(Vd) 변화에 따른 초기 혈중 농도 차이를 나타냅니다." },
-      { title: "대사(Metabolism)와 청소율 (4/12)", graphDesc: "간 청소율과 효소 포화 현상을 나타내는 곡선입니다." }
+    // 기본 샘플 슬라이드 (PPT 업로드 시 자동 교체됨)
+    let slides = [
+      {
+        title: "약동학 개론",
+        body: "약물이 체내에 들어와 흡수·분포·대사·배설(ADME)되는 과정을 다룹니다.",
+        graphDesc: "혈중 약물 농도-시간 곡선에서 최고혈중농도(Cmax)와 반감기를 보여줍니다."
+      },
+      {
+        title: "흡수와 생체이용률",
+        body: "경구 투여와 정맥 투여의 생체이용률(F) 및 초회통과효과를 비교합니다.",
+        graphDesc: "경구 투여와 정맥 투여의 혈중농도-시간곡선하면적(AUC) 차이를 보여주는 그래프입니다."
+      },
+      {
+        title: "분포와 분포용적",
+        body: "혈장 단백 결합률과 조직 분포에 따른 분포용적(Vd)의 의미를 학습합니다.",
+        graphDesc: "분포용적 변화에 따른 초기 혈중 농도 차이를 나타내는 그래프입니다."
+      },
+      {
+        title: "대사와 청소율",
+        body: "간 효소 대사(CYP450)와 1차 반응·0차 반응의 제거 속도 차이를 다룹니다.",
+        graphDesc: "간 청소율과 효소 포화 현상을 나타내는 농도-속도 곡선입니다."
+      }
     ];
+
     let slideIndex = 0;
     let isListening = false;
     let recognition = null;
     let lastSavedText = "";
+    let recentUtterances = []; // "방금 뭐라고 했어?" 다시 듣기용 버퍼
 
     const micBadge = document.getElementById("micBadge");
     const currentSlideEl = document.getElementById("currentSlide");
+    const slideBodyPreviewEl = document.getElementById("slideBodyPreview");
     const liveTranscriptEl = document.getElementById("liveTranscript");
     const graphBannerEl = document.getElementById("graphBanner");
     const examNotesListEl = document.getElementById("examNotesList");
+    const pptFileInfoEl = document.getElementById("pptFileInfo");
 
-    // 효과음 (Web Audio API로 외부 파일 없이 짧은 비프음 생성)
     function playChime() {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = "sine";
-        osc.frequency.setValueAtTime(784, ctx.currentTime); // G5
+        osc.frequency.setValueAtTime(784, ctx.currentTime);
         gain.gain.setValueAtTime(0.12, ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
         osc.connect(gain);
@@ -194,7 +259,6 @@
       } catch (e) {}
     }
 
-    // 음성 안내(TTS)
     function speak(text) {
       if (!("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
@@ -204,16 +268,73 @@
       window.speechSynthesis.speak(utter);
     }
 
-    // 슬라이드 전환 처리
-    function moveToNextSlide() {
-      slideIndex = (slideIndex + 1) % slides.length;
+    function updateSlideUI(announce = false) {
       const slide = slides[slideIndex];
-      currentSlideEl.textContent = `현재 슬라이드: ${slide.title}`;
-      playChime();
-      speak(`다음 슬라이드, ${slide.title}`);
+      const label = `${slide.title} (${slideIndex + 1}/${slides.length})`;
+      currentSlideEl.textContent = `현재 슬라이드: ${label}`;
+      slideBodyPreviewEl.textContent = slide.body || "슬라이드 본문 텍스트가 없습니다.";
+      if (announce) {
+        playChime();
+        speak(`${slideIndex + 1}번 슬라이드, ${slide.title}`);
+      }
     }
 
-    // 진동 + "이 그래프" 안내
+    function moveToSlide(nextIdx) {
+      slideIndex = (nextIdx + slides.length) % slides.length;
+      updateSlideUI(true);
+    }
+
+    // .pptx 파일 파싱 (JSZip으로 slide1.xml, slide2.xml... 추출)
+    document.getElementById("pptInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const zip = await JSZip.loadAsync(arrayBuffer);
+
+        const slideFiles = Object.keys(zip.files)
+          .filter(name => /^ppt\/slides\/slide\d+\.xml$/.test(name))
+          .sort((a, b) => {
+            const numA = parseInt(a.match(/slide(\d+)\.xml/)[1], 10);
+            const numB = parseInt(b.match(/slide(\d+)\.xml/)[1], 10);
+            return numA - numB;
+          });
+
+        if (slideFiles.length === 0) {
+          alert("슬라이드 내용을 찾을 수 없는 파일입니다.");
+          return;
+        }
+
+        const parsedSlides = [];
+        const parser = new DOMParser();
+
+        for (let i = 0; i < slideFiles.length; i++) {
+          const xmlText = await zip.files[slideFiles[i]].async("text");
+          const xmlDoc = parser.parseFromString(xmlText, "application/xml");
+          const textNodes = Array.from(xmlDoc.getElementsByTagName("a:t"))
+            .map(node => node.textContent.trim())
+            .filter(Boolean);
+
+          const title = textNodes[0] || `슬라이드 ${i + 1}`;
+          const body = textNodes.slice(1).join(" ") || "본문 요약 없음";
+          parsedSlides.push({
+            title,
+            body,
+            graphDesc: `${title} 슬라이드의 핵심 내용을 요약해 드립니다. ${body.slice(0, 90)}`
+          });
+        }
+
+        slides = parsedSlides;
+        slideIndex = 0;
+        pptFileInfoEl.textContent = `업로드 완료: ${file.name} (총 ${slides.length}장)`;
+        updateSlideUI(true);
+      } catch (err) {
+        console.error(err);
+        alert("PPTX 파일을 읽는 중 오류가 발생했습니다. .pptx 형식인지 확인해 주세요.");
+      }
+    });
+
     function triggerGraphAlert() {
       if ("vibrate" in navigator) {
         navigator.vibrate([200, 100, 200]);
@@ -222,8 +343,7 @@
       speak("이 그래프가 언급되었습니다. 설명을 들으려면 버튼을 눌러주세요.");
     }
 
-    // "시험에 나와요" 자동 저장
-    function saveExamNote(text) {
+    function saveHighlightNote(text, type) {
       const cleaned = text.trim();
       if (!cleaned || cleaned === lastSavedText) return;
       lastSavedText = cleaned;
@@ -231,27 +351,34 @@
       const notes = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
       notes.unshift({
         id: Date.now(),
-        slide: slides[slideIndex].title,
+        type, // "exam" | "important"
+        slide: `${slides[slideIndex].title} (${slideIndex + 1}/${slides.length})`,
         text: cleaned,
         time: new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })
       });
       localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
       renderNotes();
-      speak("시험 출제 포인트로 저장했습니다.");
+      speak(type === "exam" ? "시험 포인트로 저장했습니다." : "중요 포인트로 저장했습니다.");
     }
 
     function renderNotes() {
       const notes = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
       if (notes.length === 0) {
-        examNotesListEl.innerHTML = `<li class="meta">아직 저장된 항목이 없습니다. “시험에 나와요”라고 말해보세요.</li>`;
+        examNotesListEl.innerHTML = `<li class="meta">아직 저장된 항목이 없습니다. “시험에 나와요” 또는 “중요해요”라고 말해보세요.</li>`;
         return;
       }
-      examNotesListEl.innerHTML = notes.map(n => `
-        <li>
-          <div>${escapeHtml(n.text)}</div>
-          <div class="meta">${escapeHtml(n.slide)} · ${escapeHtml(n.time)}</div>
-        </li>
-      `).join("");
+      examNotesListEl.innerHTML = notes.map(n => {
+        const isExam = n.type === "exam";
+        const tagHtml = isExam
+          ? `<span class="tag exam">시험 포인트</span>`
+          : `<span class="tag important">중요</span>`;
+        return `
+          <li>
+            <div>${tagHtml}${escapeHtml(n.text)}</div>
+            <div class="meta">${escapeHtml(n.slide)} · ${escapeHtml(n.time)}</div>
+          </li>
+        `;
+      }).join("");
     }
 
     function escapeHtml(str) {
@@ -260,20 +387,52 @@
       }[m]));
     }
 
-    // 인식된 문장 키워드 분석
+    // 발화 내용 분석 (키워드 저장 + 슬라이드 자동 매칭 + 다시 듣기)
     function handleUtterance(utterance) {
-      if (utterance.includes("이 그래프")) {
+      recentUtterances.push(utterance);
+      if (recentUtterances.length > 3) recentUtterances.shift();
+
+      // 1. 그래프 감지
+      if (utterance.includes("이 그래프") || utterance.includes("그래프를 보면")) {
         triggerGraphAlert();
       }
-      if (utterance.includes("시험에 나와요") || utterance.includes("시험에 나옵니다")) {
-        saveExamNote(utterance);
+
+      // 2. 시험 / 중요 멘트 감지
+      const examKeywords = ["시험에 나와요", "시험에 나옵니다", "시험 문제", "출제됩니다"];
+      const importantKeywords = ["중요해요", "중요합니다", "중요한 내용", "꼭 기억", "밑줄", "별표"];
+
+      if (examKeywords.some(k => utterance.includes(k))) {
+        saveHighlightNote(utterance, "exam");
+      } else if (importantKeywords.some(k => utterance.includes(k))) {
+        saveHighlightNote(utterance, "important");
+      }
+
+      // 3. 음성 명령어 ("방금 뭐라고 했어?", "다음 슬라이드", "이전 슬라이드")
+      if (utterance.includes("방금 뭐라고") || utterance.includes("다시 읽어")) {
+        const replay = recentUtterances.slice(0, -1).join(". ") || "아직 기록된 직전 발화가 없습니다.";
+        speak(`방금 나온 내용입니다. ${replay}`);
+        return;
       }
       if (utterance.includes("다음 슬라이드") || utterance.includes("슬라이드 넘겨")) {
-        moveToNextSlide();
+        moveToSlide(slideIndex + 1);
+        return;
+      }
+      if (utterance.includes("이전 슬라이드")) {
+        moveToSlide(slideIndex - 1);
+        return;
+      }
+
+      // 4. PPT 슬라이드 제목 키워드 자동 인식
+      const matchedIndex = slides.findIndex((s, idx) => {
+        if (idx === slideIndex) return false;
+        const cleanTitle = s.title.replace(/\s+/g, "");
+        return cleanTitle.length >= 2 && utterance.replace(/\s+/g, "").includes(cleanTitle);
+      });
+      if (matchedIndex !== -1) {
+        moveToSlide(matchedIndex);
       }
     }
 
-    // Web Speech API 설정
     function initSpeechRecognition() {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) {
@@ -329,7 +488,8 @@
       if (recognition) recognition.stop();
     });
 
-    document.getElementById("simSlideBtn").addEventListener("click", moveToNextSlide);
+    document.getElementById("prevSlideBtn").addEventListener("click", () => moveToSlide(slideIndex - 1));
+    document.getElementById("nextSlideBtn").addEventListener("click", () => moveToSlide(slideIndex + 1));
 
     document.getElementById("explainGraphBtn").addEventListener("click", () => {
       speak(slides[slideIndex].graphDesc);
@@ -344,6 +504,7 @@
       renderNotes();
     });
 
+    updateSlideUI(false);
     renderNotes();
   </script>
 </body>
