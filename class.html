@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>수업 보조 - 말로 듣는 학습 앱</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --warn: #facc15;
+      --ok: #4ade80;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      padding-bottom: 90px;
+    }
+    h1 { font-size: 1.35rem; margin: 0 0 6px; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 18px; }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #082f49;
+    }
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+    button.danger {
+      background: #ef4444;
+      color: #fff;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: #334155;
+      color: var(--muted);
+    }
+    .status-badge.active {
+      background: rgba(74, 222, 128, 0.2);
+      color: var(--ok);
+    }
+    .slide-box {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-top: 8px;
+    }
+    .transcript {
+      min-height: 64px;
+      background: #0f172a;
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+    .graph-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(250, 204, 21, 0.15);
+      border: 1px solid var(--warn);
+      color: #fef08a;
+    }
+    ul { padding-left: 18px; margin: 8px 0 0; }
+    li { margin-bottom: 8px; line-height: 1.45; }
+    .meta { font-size: 0.78rem; color: var(--muted); }
+    .bottom-nav {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: #020617;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 10px;
+      gap: 8px;
+    }
+    .bottom-nav a {
+      text-align: center;
+      text-decoration: none;
+      color: var(--muted);
+      font-weight: 700;
+      padding: 8px;
+      border-radius: 8px;
+    }
+    .bottom-nav a.current {
+      background: #1e293b;
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="row" style="justify-content: space-between;">
+    <div>
+      <h1>🎧 실시간 수업 청취 보조</h1>
+      <div class="sub">슬라이드 전환 안내 · “이 그래프” 진동 알림 · “시험에 나와요” 자동 저장</div>
+    </div>
+    <span id="micBadge" class="status-badge">대기 중</span>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button id="startBtn">수업 듣기 시작</button>
+      <button id="stopBtn" class="secondary">일시정지</button>
+      <button id="simSlideBtn" class="secondary">슬라이드 넘김 시뮬레이션</button>
+    </div>
+    <div class="slide-box" id="currentSlide">현재 슬라이드: 1강 · 약동학 개론 (1/12)</div>
+    <div class="transcript" id="liveTranscript">실시간 인식된 강의 내용이 여기에 표시됩니다...</div>
+
+    <div class="graph-banner" id="graphBanner">
+      📊 <strong>“이 그래프”가 감지되었습니다!</strong> 진동 알림이 울렸어요.
+      <div style="margin-top: 8px;" class="row">
+        <button id="explainGraphBtn">그래프 음성 설명 듣기</button>
+        <button id="dismissGraphBtn" class="secondary">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content: space-between;">
+      <strong>⭐ “시험에 나와요” 자동 저장 노트</strong>
+      <button id="clearNotesBtn" class="danger" style="padding: 6px 10px; font-size: 0.8rem;">전체 삭제</button>
+    </div>
+    <ul id="examNotesList"></ul>
+  </div>
+
+  <nav class="bottom-nav">
+    <a href="index.html">🏠 홈</a>
+    <a href="class.html" class="current">🎧 수업</a>
+    <a href="tasks.html">✍️ 과제</a>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "hackathon_exam_notes_v1";
+
+    // 발표 시연용 샘플 슬라이드 목록
+    const slides = [
+      { title: "약동학 개론 (1/12)", graphDesc: "혈중 약물 농도-시간 곡선에서 최고혈중농도(Cmax)와 반감기를 보여줍니다." },
+      { title: "흡수(Absorption)와 생체이용률 (2/12)", graphDesc: "경구 투여와 정맥 투여의 AUC 차이를 비교하는 그래프입니다." },
+      { title: "분포(Distribution)와 분포용적 (3/12)", graphDesc: "분포용적(Vd) 변화에 따른 초기 혈중 농도 차이를 나타냅니다." },
+      { title: "대사(Metabolism)와 청소율 (4/12)", graphDesc: "간 청소율과 효소 포화 현상을 나타내는 곡선입니다." }
+    ];
+    let slideIndex = 0;
+    let isListening = false;
+    let recognition = null;
+    let lastSavedText = "";
+
+    const micBadge = document.getElementById("micBadge");
+    const currentSlideEl = document.getElementById("currentSlide");
+    const liveTranscriptEl = document.getElementById("liveTranscript");
+    const graphBannerEl = document.getElementById("graphBanner");
+    const examNotesListEl = document.getElementById("examNotesList");
+
+    // 효과음 (Web Audio API로 외부 파일 없이 짧은 비프음 생성)
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(784, ctx.currentTime); // G5
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.25);
+      } catch (e) {}
+    }
+
+    // 음성 안내(TTS)
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "ko-KR";
+      utter.rate = 1.05;
+      window.speechSynthesis.speak(utter);
+    }
+
+    // 슬라이드 전환 처리
+    function moveToNextSlide() {
+      slideIndex = (slideIndex + 1) % slides.length;
+      const slide = slides[slideIndex];
+      currentSlideEl.textContent = `현재 슬라이드: ${slide.title}`;
+      playChime();
+      speak(`다음 슬라이드, ${slide.title}`);
+    }
+
+    // 진동 + "이 그래프" 안내
+    function triggerGraphAlert() {
+      if ("vibrate" in navigator) {
+        navigator.vibrate([200, 100, 200]);
+      }
+      graphBannerEl.style.display = "block";
+      speak("이 그래프가 언급되었습니다. 설명을 들으려면 버튼을 눌러주세요.");
+    }
+
+    // "시험에 나와요" 자동 저장
+    function saveExamNote(text) {
+      const cleaned = text.trim();
+      if (!cleaned || cleaned === lastSavedText) return;
+      lastSavedText = cleaned;
+
+      const notes = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      notes.unshift({
+        id: Date.now(),
+        slide: slides[slideIndex].title,
+        text: cleaned,
+        time: new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+      renderNotes();
+      speak("시험 출제 포인트로 저장했습니다.");
+    }
+
+    function renderNotes() {
+      const notes = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      if (notes.length === 0) {
+        examNotesListEl.innerHTML = `<li class="meta">아직 저장된 항목이 없습니다. “시험에 나와요”라고 말해보세요.</li>`;
+        return;
+      }
+      examNotesListEl.innerHTML = notes.map(n => `
+        <li>
+          <div>${escapeHtml(n.text)}</div>
+          <div class="meta">${escapeHtml(n.slide)} · ${escapeHtml(n.time)}</div>
+        </li>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    // 인식된 문장 키워드 분석
+    function handleUtterance(utterance) {
+      if (utterance.includes("이 그래프")) {
+        triggerGraphAlert();
+      }
+      if (utterance.includes("시험에 나와요") || utterance.includes("시험에 나옵니다")) {
+        saveExamNote(utterance);
+      }
+      if (utterance.includes("다음 슬라이드") || utterance.includes("슬라이드 넘겨")) {
+        moveToNextSlide();
+      }
+    }
+
+    // Web Speech API 설정
+    function initSpeechRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        liveTranscriptEl.textContent = "이 브라우저는 Web Speech API를 지원하지 않습니다. Chrome/Edge에서 열어주세요.";
+        return null;
+      }
+      const rec = new SpeechRec();
+      rec.lang = "ko-KR";
+      rec.continuous = true;
+      rec.interimResults = true;
+
+      rec.onresult = (event) => {
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            liveTranscriptEl.textContent = transcript;
+            handleUtterance(transcript);
+          } else {
+            interim += transcript;
+            liveTranscriptEl.textContent = interim || liveTranscriptEl.textContent;
+          }
+        }
+      };
+
+      rec.onend = () => {
+        if (isListening) {
+          try { rec.start(); } catch (e) {}
+        } else {
+          micBadge.textContent = "대기 중";
+          micBadge.classList.remove("active");
+        }
+      };
+
+      return rec;
+    }
+
+    document.getElementById("startBtn").addEventListener("click", () => {
+      if (!recognition) recognition = initSpeechRecognition();
+      isListening = true;
+      micBadge.textContent = "수업 듣는 중";
+      micBadge.classList.add("active");
+      speak("수업 보조를 시작합니다.");
+      if (recognition) {
+        try { recognition.start(); } catch (e) {}
+      }
+    });
+
+    document.getElementById("stopBtn").addEventListener("click", () => {
+      isListening = false;
+      micBadge.textContent = "일시정지";
+      micBadge.classList.remove("active");
+      if (recognition) recognition.stop();
+    });
+
+    document.getElementById("simSlideBtn").addEventListener("click", moveToNextSlide);
+
+    document.getElementById("explainGraphBtn").addEventListener("click", () => {
+      speak(slides[slideIndex].graphDesc);
+    });
+
+    document.getElementById("dismissGraphBtn").addEventListener("click", () => {
+      graphBannerEl.style.display = "none";
+    });
+
+    document.getElementById("clearNotesBtn").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      renderNotes();
+    });
+
+    renderNotes();
+  </script>
+</body>
+</html>
