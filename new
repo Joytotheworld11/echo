@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ECHO · 전맹 수업 보조 (3제스처)</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #121212;
+      --text: #ffffff;
+      --point: #fde047;
+      --point-ink: #000000;
+      --line: #52525b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", sans-serif;
+      font-size: 22px;
+      line-height: 1.7;
+      touch-action: pan-y;
+    }
+
+    :focus-visible {
+      outline: 4px solid var(--point);
+      outline-offset: 3px;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 24px 20px 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--point);
+      font-size: 1.3em;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .label {
+      display: block;
+      color: var(--point);
+      font-size: 0.85em;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .panel p {
+      margin: 0;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    button {
+      width: 100%;
+      min-height: 64px;
+      padding: 16px 20px;
+      border-radius: 12px;
+      border: 2px solid var(--text);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1em;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .btn-main {
+      background: var(--point);
+      color: var(--point-ink);
+      border-color: var(--point);
+      font-weight: 800;
+    }
+
+    .live-box {
+      min-height: 44px;
+      color: var(--point);
+      font-weight: 700;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    li {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+  </style>
+</head>
+<body>
+  <main id="gestureZone">
+    <div>
+      <h1>ECHO 수업 보조</h1>
+      <p style="color:#d4d4d8; font-size:0.88em; margin-top:6px;">
+        제스처 3가지: 위로 밀기(수업 영역) · 아래로 밀기(북마크 영역) · 길게 누르기(현재 위치 안내)
+      </p>
+    </div>
+
+    <section id="classSection" class="panel" tabindex="-1" aria-label="수업 영역">
+      <span class="label" id="slideTitle">수업 · 슬라이드 1 / 2 (용량-반응 곡선)</span>
+      <p id="slideText">
+        가로축 약물 용량, 세로축 반응률. 뒤쪽에서 수평이 되며 최대 효과(Emax)를 나타냄.
+      </p>
+    </section>
+
+    <section class="actions" aria-label="주요 기능">
+      <button type="button" class="btn-main" id="bookmarkBtn">지금 구간 북마크 저장</button>
+      <button type="button" id="nextBtn">다음 슬라이드</button>
+      <button type="button" id="readBtn">현재 내용 다시 듣기</button>
+    </section>
+
+    <div class="live-box" id="liveMsg" role="status" aria-live="assertive"></div>
+
+    <section id="bookmarkSection" class="panel" tabindex="-1" aria-label="북마크 영역">
+      <span class="label">북마크 목록</span>
+      <ul id="bookmarkList">
+        <li>08:15 · 슬라이드 1 — EC50과 효력 차이</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const SWIPE_THRESHOLD = 100; // 실수 터치 방지를 위한 최소 이동 거리(px)
+    const LONG_PRESS_MS = 500;   // 길게 누르기 인식 시간(ms)
+
+    const slides = [
+      {
+        title: "용량-반응 곡선",
+        text: "가로축 약물 용량, 세로축 반응률. 뒤쪽에서 수평이 되며 최대 효과(Emax)를 나타냄."
+      },
+      {
+        title: "경쟁적·비경쟁적 길항제",
+        text: "경쟁적 길항제는 곡선이 오른쪽으로 이동하고 Emax는 유지됨. 비경쟁적 길항제는 Emax가 낮아짐."
+      }
+    ];
+
+    let slideIdx = 0;
+    let startY = 0;
+    let trackingTouch = false;
+    let longPressTimer = null;
+    let longPressTriggered = false;
+
+    const gestureZone = document.getElementById("gestureZone");
+    const classSection = document.getElementById("classSection");
+    const bookmarkSection = document.getElementById("bookmarkSection");
+    const slideTitleEl = document.getElementById("slideTitle");
+    const slideTextEl = document.getElementById("slideText");
+    const liveMsgEl = document.getElementById("liveMsg");
+    const bookmarkListEl = document.getElementById("bookmarkList");
+
+    function playFeedbackTone(freq = 640) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.07, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.1);
+      } catch (_) {}
+    }
+
+    function announce(message) {
+      liveMsgEl.textContent = message;
+      playFeedbackTone(640);
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(message);
+        utter.lang = "ko-KR";
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    function renderSlide() {
+      const s = slides[slideIdx];
+      slideTitleEl.textContent = `수업 · 슬라이드 ${slideIdx + 1} / ${slides.length} (${s.title})`;
+      slideTextEl.textContent = s.text;
+    }
+
+    function goClassSection() {
+      classSection.focus();
+      announce(`수업 영역입니다. 슬라이드 ${slideIdx + 1}, ${slides[slideIdx].title}. ${slides[slideIdx].text}`);
+    }
+
+    function goBookmarkSection() {
+      bookmarkSection.focus();
+      const firstItem = bookmarkListEl.firstElementChild?.textContent || "저장된 북마크가 없습니다.";
+      announce(`북마크 영역입니다. 최근 항목: ${firstItem}`);
+    }
+
+    function announceCurrentLocation() {
+      announce(`현재 수업 보조 화면이며, ${slides.length}개 중 ${slideIdx + 1}번째 슬라이드 ${slides[slideIdx].title} 위치입니다.`);
+    }
+
+    function addBookmark() {
+      const li = document.createElement("li");
+      li.textContent = `슬라이드 ${slideIdx + 1} · ${slides[slideIdx].title}`;
+      bookmarkListEl.prepend(li);
+      announce(`슬라이드 ${slideIdx + 1} 북마크를 저장했습니다.`);
+    }
+
+    function nextSlide() {
+      slideIdx = (slideIdx + 1) % slides.length;
+      renderSlide();
+      announce(`다음 슬라이드, ${slideIdx + 1}번째 ${slides[slideIdx].title}. ${slides[slideIdx].text}`);
+    }
+
+    // 제스처 3종: 위로 밀기 / 아래로 밀기 / 길게 누르기
+    gestureZone.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      startY = e.touches[0].clientY;
+      trackingTouch = true;
+      longPressTriggered = false;
+
+      clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(() => {
+        if (!trackingTouch) return;
+        longPressTriggered = true;
+        announceCurrentLocation();
+      }, LONG_PRESS_MS);
+    }, { passive: true });
+
+    gestureZone.addEventListener("touchmove", (e) => {
+      if (!trackingTouch || e.touches.length !== 1) return;
+      const deltaY = e.touches[0].clientY - startY;
+      if (Math.abs(deltaY) > 25) {
+        clearTimeout(longPressTimer);
+      }
+    }, { passive: true });
+
+    gestureZone.addEventListener("touchend", (e) => {
+      clearTimeout(longPressTimer);
+      if (!trackingTouch) return;
+      trackingTouch = false;
+
+      if (longPressTriggered) return;
+
+      const endY = e.changedTouches[0]?.clientY ?? startY;
+      const diffY = endY - startY;
+
+      if (diffY <= -SWIPE_THRESHOLD) {
+        goClassSection();
+      } else if (diffY >= SWIPE_THRESHOLD) {
+        goBookmarkSection();
+      }
+    }, { passive: true });
+
+    document.getElementById("bookmarkBtn").addEventListener("click", addBookmark);
+    document.getElementById("nextBtn").addEventListener("click", nextSlide);
+    document.getElementById("readBtn").addEventListener("click", () => {
+      announce(`${slides[slideIdx].title}. ${slides[slideIdx].text}`);
+    });
+
+    renderSlide();
+  </script>
+</body>
+</html>
