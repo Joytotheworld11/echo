@@ -3,509 +3,694 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>수업 보조 - 말로 듣는 학습 앱</title>
-  <!-- 브라우저에서 .pptx 압축 내부 XML을 읽기 위한 JSZip -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <title>ECHO · 수업 보조</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --warn: #facc15;
-      --ok: #4ade80;
-      --pink: #f472b6;
+      --bg: #000000;
+      --surface: #121212;
+      --text: #ffffff;
+      --sub: #e5e7eb;
+      --point: #fde047;
+      --point-ink: #000000;
+      --line: #6b7280;
+      --fs: 22px;
     }
-    * { box-sizing: border-box; }
+
+    body.fs-lg {
+      --fs: 28px;
+    }
+
+    body.fs-xl {
+      --fs: 34px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 20px;
-      padding-bottom: 95px;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", sans-serif;
+      font-size: var(--fs);
+      line-height: 1.75;
     }
-    h1 { font-size: 1.35rem; margin: 0 0 6px; }
-    .sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 18px; }
-    .card {
-      background: var(--card);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 14px;
-      border: 1px solid rgba(255,255,255,0.08);
+
+    :focus-visible {
+      outline: 4px solid var(--point);
+      outline-offset: 3px;
     }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    button, .file-label {
-      border: none;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      background: var(--accent);
-      color: #082f49;
-      display: inline-flex;
+
+    header {
+      padding: 20px 24px;
+      border-bottom: 2px solid var(--line);
+      display: flex;
+      justify-content: space-between;
       align-items: center;
-      gap: 6px;
+      flex-wrap: wrap;
+      gap: 16px;
     }
-    button.secondary, .file-label.secondary {
-      background: #334155;
-      color: var(--text);
-    }
-    button.danger {
-      background: #ef4444;
-      color: #fff;
-    }
-    input[type="file"] { display: none; }
-    .status-badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      background: #334155;
-      color: var(--muted);
-    }
-    .status-badge.active {
-      background: rgba(74, 222, 128, 0.2);
-      color: var(--ok);
-    }
-    .slide-box {
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: var(--accent);
-      margin-top: 12px;
-    }
-    .slide-preview {
-      font-size: 0.88rem;
-      color: #cbd5e1;
-      background: rgba(15, 23, 42, 0.7);
-      padding: 10px 12px;
-      border-radius: 8px;
-      margin-top: 8px;
-      line-height: 1.45;
-    }
-    .transcript {
-      min-height: 64px;
-      background: #0f172a;
-      border-radius: 10px;
-      padding: 12px;
-      margin-top: 10px;
-      line-height: 1.5;
-      color: #e2e8f0;
-    }
-    .graph-banner {
-      display: none;
-      margin-top: 10px;
-      padding: 12px;
-      border-radius: 10px;
-      background: rgba(250, 204, 21, 0.15);
-      border: 1px solid var(--warn);
-      color: #fef08a;
-    }
-    ul { padding-left: 18px; margin: 10px 0 0; }
-    li { margin-bottom: 10px; line-height: 1.45; }
-    .tag {
-      display: inline-block;
-      font-size: 0.75rem;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 6px;
-      margin-right: 6px;
-    }
-    .tag.exam { background: rgba(244, 114, 182, 0.2); color: var(--pink); }
-    .tag.important { background: rgba(56, 189, 248, 0.2); color: var(--accent); }
-    .meta { font-size: 0.78rem; color: var(--muted); }
-    .bottom-nav {
-      position: fixed;
-      left: 0; right: 0; bottom: 0;
-      background: #020617;
-      border-top: 1px solid rgba(255,255,255,0.1);
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      padding: 10px;
-      gap: 8px;
-    }
-    .bottom-nav a {
-      text-align: center;
+
+    .top-title {
+      font-weight: 800;
+      color: var(--point);
       text-decoration: none;
-      color: var(--muted);
-      font-weight: 700;
-      padding: 8px;
-      border-radius: 8px;
     }
-    .bottom-nav a.current {
-      background: #1e293b;
-      color: var(--accent);
+
+    nav {
+      display: flex;
+      gap: 20px;
+    }
+
+    nav a {
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    nav a[aria-current="page"] {
+      color: var(--point);
+      text-decoration: underline;
+      text-underline-offset: 6px;
+      font-weight: 700;
+    }
+
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 28px 24px 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.35em;
+      color: var(--point);
+    }
+
+    .hint {
+      color: var(--sub);
+      font-size: 0.85em;
+    }
+
+    .block {
+      background: var(--surface);
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      padding: 22px;
+    }
+
+    .label {
+      display: block;
+      font-size: 0.85em;
+      color: var(--point);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .block p {
+      margin: 0;
+    }
+
+    .interim {
+      color: var(--sub);
+      margin-top: 8px !important;
+      font-size: 0.9em;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    button,
+    label.file-btn {
+      display: block;
+      width: 100%;
+      min-height: 64px;
+      padding: 16px 20px;
+      border-radius: 12px;
+      border: 2px solid var(--text);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1em;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    label.file-btn:focus-within {
+      outline: 4px solid var(--point);
+      outline-offset: 3px;
+    }
+
+    input[type="file"] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      overflow: hidden;
+    }
+
+    .btn-main {
+      background: var(--point);
+      color: var(--point-ink);
+      border-color: var(--point);
+      font-weight: 800;
+    }
+
+    .status {
+      min-height: 40px;
+      color: var(--point);
+      font-weight: 700;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    li {
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+    }
+
+    .meta {
+      color: var(--point);
+      font-weight: 700;
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.9em;
     }
   </style>
 </head>
 <body>
-  <div class="row" style="justify-content: space-between;">
+  <header>
+    <a class="top-title" href="index.html">ECHO</a>
+    <nav aria-label="메뉴">
+      <a href="index.html">홈</a>
+      <a href="class.html" aria-current="page">수업</a>
+      <a href="community.html">커뮤니티</a>
+    </nav>
+  </header>
+
+  <main>
     <div>
-      <h1>🎧 실시간 수업 청취 보조</h1>
-      <div class="sub">PPT 업로드 · 슬라이드 자동 전환 · “이 그래프” 진동 · “시험/중요” 자동 저장</div>
-    </div>
-    <span id="micBadge" class="status-badge">대기 중</span>
-  </div>
-
-  <!-- PPT 업로드 카드 -->
-  <div class="card">
-    <div class="row" style="justify-content: space-between;">
-      <div>
-        <strong>📂 강의 PPT 업로드 (.pptx)</strong>
-        <div class="meta" id="pptFileInfo">현재 기본 샘플 슬라이드가 로드되어 있습니다.</div>
-      </div>
-      <label class="file-label secondary" for="pptInput">PPT 파일 선택</label>
-      <input type="file" id="pptInput" accept=".pptx" />
-    </div>
-  </div>
-
-  <!-- 실시간 수업 컨트롤 & 슬라이드 -->
-  <div class="card">
-    <div class="row">
-      <button id="startBtn">수업 듣기 시작</button>
-      <button id="stopBtn" class="secondary">일시정지</button>
-      <button id="prevSlideBtn" class="secondary">◀ 이전</button>
-      <button id="nextSlideBtn" class="secondary">다음 슬라이드 ▶</button>
+      <h1>수업 보조</h1>
+      <div class="hint">단축키: 1 음성감지 · 2 북마크 · 3 슬라이드 읽기 · 4 글자 크기 · ←/→ 슬라이드 이동</div>
     </div>
 
-    <div class="slide-box" id="currentSlide">현재 슬라이드: 약동학 개론 (1/4)</div>
-    <div class="slide-preview" id="slideBodyPreview">
-      약물이 체내에 들어와 흡수·분포·대사·배설(ADME)되는 과정을 시간 경과에 따라 다룹니다.
-    </div>
+    <section class="block" aria-label="현재 슬라이드">
+      <span class="label" id="slideLabel">슬라이드 1 / 2 · 용량-반응 곡선</span>
+      <p id="slideContent">
+        가로축 약물 용량, 세로축 반응률. 뒤쪽에서 수평이 되며 최대 효과(Emax)를 나타냄.
+      </p>
+    </section>
 
-    <div class="transcript" id="liveTranscript">실시간 인식된 강의 내용이 여기에 표시됩니다...</div>
+    <section class="block" aria-label="슬라이드 전환 및 시각 신호 감지">
+      <span class="label">슬라이드 전환·시각 신호 감지</span>
+      <p id="cueStatus">1 키를 누르면 다음 슬라이드 키워드나 판서·그래프 언급 같은 신호를 감지합니다.</p>
+      <p id="interimSpeech" class="interim" aria-live="off"></p>
+    </section>
 
-    <div class="graph-banner" id="graphBanner">
-      📊 <strong>“이 그래프”가 감지되었습니다!</strong> 진동 알림이 울렸어요.
-      <div style="margin-top: 8px;" class="row">
-        <button id="explainGraphBtn">그래프 음성 설명 듣기</button>
-        <button id="dismissGraphBtn" class="secondary">닫기</button>
-      </div>
-    </div>
-  </div>
+    <section class="actions" aria-label="주요 기능">
+      <label class="file-btn" for="pptFileInput">
+        강의 자료 올리기 (.pptx / .pdf / .txt / .md)
+        <input type="file" id="pptFileInput" accept=".pptx,.pdf,.txt,.md,.csv" />
+      </label>
+      <button type="button" class="btn-main" id="micBtn" aria-pressed="false">음성 감지 시작 (1)</button>
+      <button type="button" id="bookmarkBtn">지금 구간 북마크 · 직전 발화 저장 (2)</button>
+      <button type="button" id="readBtn">현재 슬라이드 설명 듣기 (3)</button>
+      <button type="button" id="fontBtn">글자 더 크게 (4)</button>
+      <button type="button" id="nextSlideBtn">다음 슬라이드 (→)</button>
+      <button type="button" id="prevSlideBtn">이전 슬라이드 (←)</button>
+    </section>
 
-  <!-- 자동 저장 노트 -->
-  <div class="card">
-    <div class="row" style="justify-content: space-between;">
-      <strong>⭐ 자동 저장된 핵심 포인트 (시험 · 중요)</strong>
-      <button id="clearNotesBtn" class="danger" style="padding: 6px 10px; font-size: 0.8rem;">전체 삭제</button>
-    </div>
-    <ul id="examNotesList"></ul>
-  </div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
 
-  <nav class="bottom-nav">
-    <a href="index.html">🏠 홈</a>
-    <a href="class.html" class="current">🎧 수업</a>
-    <a href="tasks.html">✍️ 과제</a>
-  </nav>
+    <section class="block" aria-label="저장한 북마크">
+      <span class="label">북마크</span>
+      <ul id="bookmarkList">
+        <li>
+          <span class="meta">08:15 · 슬라이드 1</span>
+          EC50과 효력 차이 — 곡선이 왼쪽일수록 적은 용량으로 작용
+        </li>
+      </ul>
+    </section>
+  </main>
 
   <script>
-    const STORAGE_KEY = "hackathon_exam_notes_v1";
+    const BUFFER_WINDOW_MS = 15000;
+    const CUE_COOLDOWN_MS = 6000;
 
-    // 기본 샘플 슬라이드 (PPT 업로드 시 자동 교체됨)
     let slides = [
       {
-        title: "약동학 개론",
-        body: "약물이 체내에 들어와 흡수·분포·대사·배설(ADME)되는 과정을 다룹니다.",
-        graphDesc: "혈중 약물 농도-시간 곡선에서 최고혈중농도(Cmax)와 반감기를 보여줍니다."
+        title: "용량-반응 곡선",
+        text: "가로축 약물 용량, 세로축 반응률. 뒤쪽에서 수평이 되며 최대 효과(Emax)를 나타냄."
       },
       {
-        title: "흡수와 생체이용률",
-        body: "경구 투여와 정맥 투여의 생체이용률(F) 및 초회통과효과를 비교합니다.",
-        graphDesc: "경구 투여와 정맥 투여의 혈중농도-시간곡선하면적(AUC) 차이를 보여주는 그래프입니다."
-      },
-      {
-        title: "분포와 분포용적",
-        body: "혈장 단백 결합률과 조직 분포에 따른 분포용적(Vd)의 의미를 학습합니다.",
-        graphDesc: "분포용적 변화에 따른 초기 혈중 농도 차이를 나타내는 그래프입니다."
-      },
-      {
-        title: "대사와 청소율",
-        body: "간 효소 대사(CYP450)와 1차 반응·0차 반응의 제거 속도 차이를 다룹니다.",
-        graphDesc: "간 청소율과 효소 포화 현상을 나타내는 농도-속도 곡선입니다."
+        title: "경쟁적·비경쟁적 길항제",
+        text: "경쟁적 길항제는 곡선이 오른쪽으로 이동하고 Emax는 유지됨. 비경쟁적 길항제는 Emax가 낮아짐."
       }
     ];
 
-    let slideIndex = 0;
-    let isListening = false;
-    let recognition = null;
-    let lastSavedText = "";
-    let recentUtterances = []; // "방금 뭐라고 했어?" 다시 듣기용 버퍼
+    let currentIdx = 0;
+    let sec = 0;
+    let listening = false;
+    let speechBuffer = [];
+    let lastCueTime = 0;
+    let fontStep = 0;
 
-    const micBadge = document.getElementById("micBadge");
-    const currentSlideEl = document.getElementById("currentSlide");
-    const slideBodyPreviewEl = document.getElementById("slideBodyPreview");
-    const liveTranscriptEl = document.getElementById("liveTranscript");
-    const graphBannerEl = document.getElementById("graphBanner");
-    const examNotesListEl = document.getElementById("examNotesList");
-    const pptFileInfoEl = document.getElementById("pptFileInfo");
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = SpeechRecognition ? new SpeechRecognition() : null;
 
-    function playChime() {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(784, ctx.currentTime);
-        gain.gain.setValueAtTime(0.12, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.25);
-      } catch (e) {}
+    const slideLabelEl = document.getElementById("slideLabel");
+    const slideContentEl = document.getElementById("slideContent");
+    const cueStatusEl = document.getElementById("cueStatus");
+    const interimEl = document.getElementById("interimSpeech");
+    const statusEl = document.getElementById("status");
+    const bookmarkListEl = document.getElementById("bookmarkList");
+    const micBtn = document.getElementById("micBtn");
+
+    function fmt(s) {
+      const m = String(Math.floor(s / 60)).padStart(2, "0");
+      const r = String(s % 60).padStart(2, "0");
+      return `${m}:${r}`;
     }
 
-    function speak(text) {
-      if (!("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = "ko-KR";
-      utter.rate = 1.05;
-      window.speechSynthesis.speak(utter);
+    function say(msg) {
+      statusEl.textContent = msg;
     }
 
-    function updateSlideUI(announce = false) {
-      const slide = slides[slideIndex];
-      const label = `${slide.title} (${slideIndex + 1}/${slides.length})`;
-      currentSlideEl.textContent = `현재 슬라이드: ${label}`;
-      slideBodyPreviewEl.textContent = slide.body || "슬라이드 본문 텍스트가 없습니다.";
-      if (announce) {
-        playChime();
-        speak(`${slideIndex + 1}번 슬라이드, ${slide.title}`);
-      }
+    function extractKeywords(slide) {
+      const raw = `${slide.title} ${slide.text}`.toLowerCase();
+      const tokens = raw.match(/[가-힣a-z0-9]{2,}/g) || [];
+      return [...new Set(tokens)];
     }
 
-    function moveToSlide(nextIdx) {
-      slideIndex = (nextIdx + slides.length) % slides.length;
-      updateSlideUI(true);
+    function pruneBuffer(now = Date.now()) {
+      speechBuffer = speechBuffer.filter((item) => now - item.ts <= BUFFER_WINDOW_MS);
     }
 
-    // .pptx 파일 파싱 (JSZip으로 slide1.xml, slide2.xml... 추출)
-    document.getElementById("pptInput").addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
+    function pushSpeechBuffer(text) {
+      const now = Date.now();
+      speechBuffer.push({ text, ts: now });
+      pruneBuffer(now);
+    }
 
-      try {
-        const arrayBuffer = await file.arrayBuffer();
-        const zip = await JSZip.loadAsync(arrayBuffer);
+    function getBufferedSpeechText() {
+      pruneBuffer(Date.now());
+      return speechBuffer.map((item) => item.text).join(" ").trim();
+    }
 
-        const slideFiles = Object.keys(zip.files)
-          .filter(name => /^ppt\/slides\/slide\d+\.xml$/.test(name))
-          .sort((a, b) => {
-            const numA = parseInt(a.match(/slide(\d+)\.xml/)[1], 10);
-            const numB = parseInt(b.match(/slide(\d+)\.xml/)[1], 10);
-            return numA - numB;
-          });
+    function renderSlide() {
+      const s = slides[currentIdx];
+      slideLabelEl.textContent = `슬라이드 ${currentIdx + 1} / ${slides.length} · ${s.title}`;
+      slideContentEl.textContent = s.text;
+    }
 
-        if (slideFiles.length === 0) {
-          alert("슬라이드 내용을 찾을 수 없는 파일입니다.");
-          return;
+    function detectNextSlideByKeyword(spokenText) {
+      const now = Date.now();
+      if (now - lastCueTime < CUE_COOLDOWN_MS) return false;
+
+      const normalized = spokenText.toLowerCase();
+      for (let offset = 1; offset <= 2; offset++) {
+        const candidateIdx = currentIdx + offset;
+        if (candidateIdx >= slides.length) break;
+
+        const keywords = extractKeywords(slides[candidateIdx]);
+        const matched = keywords.filter((kw) => normalized.includes(kw));
+        if (matched.length >= 2) {
+          lastCueTime = now;
+          const msg = `슬라이드 ${candidateIdx + 1}번(${slides[candidateIdx].title}) 주제로 넘어간 것 같습니다. → 키로 이동할 수 있습니다.`;
+          cueStatusEl.textContent = msg;
+          say(msg);
+          return true;
         }
-
-        const parsedSlides = [];
-        const parser = new DOMParser();
-
-        for (let i = 0; i < slideFiles.length; i++) {
-          const xmlText = await zip.files[slideFiles[i]].async("text");
-          const xmlDoc = parser.parseFromString(xmlText, "application/xml");
-          const textNodes = Array.from(xmlDoc.getElementsByTagName("a:t"))
-            .map(node => node.textContent.trim())
-            .filter(Boolean);
-
-          const title = textNodes[0] || `슬라이드 ${i + 1}`;
-          const body = textNodes.slice(1).join(" ") || "본문 요약 없음";
-          parsedSlides.push({
-            title,
-            body,
-            graphDesc: `${title} 슬라이드의 핵심 내용을 요약해 드립니다. ${body.slice(0, 90)}`
-          });
-        }
-
-        slides = parsedSlides;
-        slideIndex = 0;
-        pptFileInfoEl.textContent = `업로드 완료: ${file.name} (총 ${slides.length}장)`;
-        updateSlideUI(true);
-      } catch (err) {
-        console.error(err);
-        alert("PPTX 파일을 읽는 중 오류가 발생했습니다. .pptx 형식인지 확인해 주세요.");
       }
-    });
-
-    function triggerGraphAlert() {
-      if ("vibrate" in navigator) {
-        navigator.vibrate([200, 100, 200]);
-      }
-      graphBannerEl.style.display = "block";
-      speak("이 그래프가 언급되었습니다. 설명을 들으려면 버튼을 눌러주세요.");
+      return false;
     }
 
-    function saveHighlightNote(text, type) {
-      const cleaned = text.trim();
-      if (!cleaned || cleaned === lastSavedText) return;
-      lastSavedText = cleaned;
+    function inspectSpokenCue(text) {
+      pushSpeechBuffer(text);
 
-      const notes = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      notes.unshift({
-        id: Date.now(),
-        type, // "exam" | "important"
-        slide: `${slides[slideIndex].title} (${slideIndex + 1}/${slides.length})`,
-        text: cleaned,
-        time: new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })
-      });
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
-      renderNotes();
-      speak(type === "exam" ? "시험 포인트로 저장했습니다." : "중요 포인트로 저장했습니다.");
-    }
+      if (detectNextSlideByKeyword(text)) return;
 
-    function renderNotes() {
-      const notes = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      if (notes.length === 0) {
-        examNotesListEl.innerHTML = `<li class="meta">아직 저장된 항목이 없습니다. “시험에 나와요” 또는 “중요해요”라고 말해보세요.</li>`;
-        return;
-      }
-      examNotesListEl.innerHTML = notes.map(n => {
-        const isExam = n.type === "exam";
-        const tagHtml = isExam
-          ? `<span class="tag exam">시험 포인트</span>`
-          : `<span class="tag important">중요</span>`;
-        return `
-          <li>
-            <div>${tagHtml}${escapeHtml(n.text)}</div>
-            <div class="meta">${escapeHtml(n.slide)} · ${escapeHtml(n.time)}</div>
-          </li>
-        `;
-      }).join("");
-    }
+      const now = Date.now();
+      if (now - lastCueTime < CUE_COOLDOWN_MS) return;
 
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
-    }
+      const turnPage = /(다음\s*(슬라이드|페이지|쪽|장)|넘어가|넘겨|페이지\s*바꿔)/.test(text);
+      const visualCue = /(그래프|표|도표|그림|판서|칠판|여기|이거|저기|화살표|수식)/.test(text);
 
-    // 발화 내용 분석 (키워드 저장 + 슬라이드 자동 매칭 + 다시 듣기)
-    function handleUtterance(utterance) {
-      recentUtterances.push(utterance);
-      if (recentUtterances.length > 3) recentUtterances.shift();
-
-      // 1. 그래프 감지
-      if (utterance.includes("이 그래프") || utterance.includes("그래프를 보면")) {
-        triggerGraphAlert();
-      }
-
-      // 2. 시험 / 중요 멘트 감지
-      const examKeywords = ["시험에 나와요", "시험에 나옵니다", "시험 문제", "출제됩니다"];
-      const importantKeywords = ["중요해요", "중요합니다", "중요한 내용", "꼭 기억", "밑줄", "별표"];
-
-      if (examKeywords.some(k => utterance.includes(k))) {
-        saveHighlightNote(utterance, "exam");
-      } else if (importantKeywords.some(k => utterance.includes(k))) {
-        saveHighlightNote(utterance, "important");
-      }
-
-      // 3. 음성 명령어 ("방금 뭐라고 했어?", "다음 슬라이드", "이전 슬라이드")
-      if (utterance.includes("방금 뭐라고") || utterance.includes("다시 읽어")) {
-        const replay = recentUtterances.slice(0, -1).join(". ") || "아직 기록된 직전 발화가 없습니다.";
-        speak(`방금 나온 내용입니다. ${replay}`);
-        return;
-      }
-      if (utterance.includes("다음 슬라이드") || utterance.includes("슬라이드 넘겨")) {
-        moveToSlide(slideIndex + 1);
-        return;
-      }
-      if (utterance.includes("이전 슬라이드")) {
-        moveToSlide(slideIndex - 1);
-        return;
-      }
-
-      // 4. PPT 슬라이드 제목 키워드 자동 인식
-      const matchedIndex = slides.findIndex((s, idx) => {
-        if (idx === slideIndex) return false;
-        const cleanTitle = s.title.replace(/\s+/g, "");
-        return cleanTitle.length >= 2 && utterance.replace(/\s+/g, "").includes(cleanTitle);
-      });
-      if (matchedIndex !== -1) {
-        moveToSlide(matchedIndex);
+      if (turnPage) {
+        lastCueTime = now;
+        const msg = "페이지 전환 신호가 들렸습니다. → 키로 다음 슬라이드를 확인해 보세요.";
+        cueStatusEl.textContent = msg;
+        say(msg);
+      } else if (visualCue) {
+        lastCueTime = now;
+        const msg = "판서·그래프 등 시각 자료 언급이 감지됐습니다. 3 키로 슬라이드 설명을 들을 수 있습니다.";
+        cueStatusEl.textContent = msg;
+        say(msg);
       }
     }
 
-    function initSpeechRecognition() {
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) {
-        liveTranscriptEl.textContent = "이 브라우저는 Web Speech API를 지원하지 않습니다. Chrome/Edge에서 열어주세요.";
-        return null;
-      }
-      const rec = new SpeechRec();
-      rec.lang = "ko-KR";
-      rec.continuous = true;
-      rec.interimResults = true;
+    if (recognition) {
+      recognition.lang = "ko-KR";
+      recognition.continuous = true;
+      recognition.interimResults = true;
 
-      rec.onresult = (event) => {
+      recognition.onresult = (event) => {
         let interim = "";
         for (let i = event.resultIndex; i < event.results.length; i++) {
-          const transcript = event.results[i][0].transcript;
+          const text = event.results[i][0].transcript.trim();
+          if (!text) continue;
           if (event.results[i].isFinal) {
-            liveTranscriptEl.textContent = transcript;
-            handleUtterance(transcript);
+            inspectSpokenCue(text);
           } else {
-            interim += transcript;
-            liveTranscriptEl.textContent = interim || liveTranscriptEl.textContent;
+            interim += text + " ";
           }
         }
+        interimEl.textContent = interim.trim();
       };
 
-      rec.onend = () => {
-        if (isListening) {
-          try { rec.start(); } catch (e) {}
-        } else {
-          micBadge.textContent = "대기 중";
-          micBadge.classList.remove("active");
+      recognition.onerror = (event) => {
+        listening = false;
+        micBtn.setAttribute("aria-pressed", "false");
+        micBtn.textContent = "음성 감지 시작 (1)";
+        if (event.error === "not-allowed") {
+          say("마이크 권한이 차단되어 있습니다. 주소창 왼쪽 권한에서 마이크를 허용해 주세요.");
+        } else if (event.error !== "no-speech") {
+          say("음성 감지 알림: " + event.error);
         }
       };
 
-      return rec;
+      recognition.onend = () => {
+        if (listening) {
+          listening = false;
+          micBtn.setAttribute("aria-pressed", "false");
+          micBtn.textContent = "음성 감지 시작 (1)";
+          interimEl.textContent = "";
+          say("음성 감지가 멈췄습니다. 다시 켜려면 1 키를 누르세요.");
+        }
+      };
     }
 
-    document.getElementById("startBtn").addEventListener("click", () => {
-      if (!recognition) recognition = initSpeechRecognition();
-      isListening = true;
-      micBadge.textContent = "수업 듣는 중";
-      micBadge.classList.add("active");
-      speak("수업 보조를 시작합니다.");
-      if (recognition) {
-        try { recognition.start(); } catch (e) {}
+    function toggleMic() {
+      if (!recognition) {
+        say("이 브라우저는 음성인식을 지원하지 않습니다. Chrome이나 Edge를 사용해 주세요.");
+        return;
+      }
+      if (!listening) {
+        listening = true;
+        micBtn.setAttribute("aria-pressed", "true");
+        micBtn.textContent = "음성 감지 끄기 (1)";
+        say("슬라이드 전환 키워드와 시각 자료 감지를 시작했습니다.");
+        try {
+          recognition.start();
+        } catch (_) {}
+      } else {
+        listening = false;
+        micBtn.setAttribute("aria-pressed", "false");
+        micBtn.textContent = "음성 감지 시작 (1)";
+        interimEl.textContent = "";
+        say("음성 감지를 껐습니다.");
+        try {
+          recognition.stop();
+        } catch (_) {}
+      }
+    }
+
+    function goSlide(delta) {
+      currentIdx = (currentIdx + delta + slides.length) % slides.length;
+      renderSlide();
+      say(`슬라이드 ${currentIdx + 1}: ${slides[currentIdx].title}`);
+    }
+
+    function bookmark() {
+      const t = fmt(sec);
+      const buffered = getBufferedSpeechText();
+      const memo = buffered
+        ? `직전 발화: "${buffered}"`
+        : `슬라이드 설명: ${slides[currentIdx].text}`;
+      const li = document.createElement("li");
+      li.innerHTML = `<span class="meta">${t} · 슬라이드 ${currentIdx + 1}</span>${memo}`;
+      bookmarkListEl.prepend(li);
+      say(`슬라이드 ${currentIdx + 1} (${t})에 직전 발화 포함 북마크를 남겼습니다.`);
+    }
+
+    function readCurrentSlide() {
+      const text = `${slides[currentIdx].title}. ${slides[currentIdx].text}`;
+      say(text);
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "ko-KR";
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    function cycleFont() {
+      fontStep = (fontStep + 1) % 3;
+      document.body.classList.remove("fs-lg", "fs-xl");
+      if (fontStep === 1) {
+        document.body.classList.add("fs-lg");
+        say("글자를 크게 바꿨습니다.");
+      } else if (fontStep === 2) {
+        document.body.classList.add("fs-xl");
+        say("글자를 아주 크게 바꿨습니다.");
+      } else {
+        say("글자 크기를 기본으로 돌렸습니다.");
+      }
+    }
+
+    function parseTextSlides(raw) {
+      const chunks = raw.split(/\n\s*\n|---/).map((c) => c.trim()).filter(Boolean);
+      return chunks.map((chunk, idx) => {
+        const lines = chunk.split("\n").map((l) => l.trim()).filter(Boolean);
+        return {
+          title: lines[0] || `슬라이드 ${idx + 1}`,
+          text: lines.slice(1).join(" ") || lines[0] || ""
+        };
+      });
+    }
+
+    async function inflateRawBytes(bytes) {
+      if (typeof DecompressionStream !== "undefined") {
+        const ds = new DecompressionStream("deflate-raw");
+        const stream = new Blob([bytes]).stream().pipeThrough(ds);
+        const buf = await new Response(stream).arrayBuffer();
+        return new Uint8Array(buf);
+      }
+      return null;
+    }
+
+    async function extractZipEntries(arrayBuffer) {
+      const view = new DataView(arrayBuffer);
+      const bytes = new Uint8Array(arrayBuffer);
+      const decoder = new TextDecoder("utf-8");
+      const entries = {};
+      let offset = 0;
+
+      while (offset + 30 <= bytes.length) {
+        const sig = view.getUint32(offset, true);
+        if (sig !== 0x04034b50) break;
+
+        const method = view.getUint16(offset + 8, true);
+        const compSize = view.getUint32(offset + 18, true);
+        const nameLen = view.getUint16(offset + 26, true);
+        const extraLen = view.getUint16(offset + 28, true);
+
+        const nameStart = offset + 30;
+        const nameEnd = nameStart + nameLen;
+        const fileName = decoder.decode(bytes.slice(nameStart, nameEnd));
+
+        const dataStart = nameEnd + extraLen;
+        const dataEnd = dataStart + compSize;
+        const rawSlice = bytes.slice(dataStart, dataEnd);
+
+        if (fileName.startsWith("ppt/slides/slide") && fileName.endsWith(".xml")) {
+          if (method === 0) {
+            entries[fileName] = decoder.decode(rawSlice);
+          } else if (method === 8) {
+            const inflated = await inflateRawBytes(rawSlice);
+            if (inflated) {
+              entries[fileName] = decoder.decode(inflated);
+            }
+          }
+        }
+        offset = dataEnd;
+      }
+      return entries;
+    }
+
+    async function parsePptxFile(file) {
+      const buf = await file.arrayBuffer();
+      const xmlEntries = await extractZipEntries(buf);
+      const slideNames = Object.keys(xmlEntries).sort((a, b) => {
+        const na = parseInt(a.match(/slide(\d+)\.xml/)?.[1] || "0", 10);
+        const nb = parseInt(b.match(/slide(\d+)\.xml/)?.[1] || "0", 10);
+        return na - nb;
+      });
+
+      const parser = new DOMParser();
+      const parsed = [];
+
+      slideNames.forEach((name, idx) => {
+        const doc = parser.parseFromString(xmlEntries[name], "application/xml");
+        const textNodes = [...doc.getElementsByTagNameNS("*", "t")];
+        const parts = textNodes.map((n) => (n.textContent || "").trim()).filter(Boolean);
+        parsed.push({
+          title: parts[0] || `슬라이드 ${idx + 1}`,
+          text: parts.slice(1).join(" ") || parts[0] || "텍스트가 없는 슬라이드입니다."
+        });
+      });
+
+      return parsed;
+    }
+
+    async function inflateZlibBytes(bytes) {
+      if (typeof DecompressionStream !== "undefined") {
+        const ds = new DecompressionStream("deflate");
+        const stream = new Blob([bytes]).stream().pipeThrough(ds);
+        const buf = await new Response(stream).arrayBuffer();
+        return new Uint8Array(buf);
+      }
+      return null;
+    }
+
+    function extractReadableTextFromPdfChunk(str) {
+      const matches = [...str.matchAll(/\(([^()\\]{2,200})\)/g)];
+      const cleaned = matches
+        .map((m) => m[1].replace(/\\([()\\])/g, "$1").replace(/[^\x20-\x7E가-힣ㄱ-ㅎㅏ-ㅣ0-9.,:%()\-/ ]/g, " ").trim())
+        .filter((t) => /[가-힣A-Za-z0-9]{2,}/.test(t));
+      return cleaned.join(" ");
+    }
+
+    async function parsePdfFile(file) {
+      const buf = await file.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      const latin1 = new TextDecoder("latin1").decode(bytes);
+      const combinedChunks = [];
+
+      const streamRegex = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+      let match;
+      while ((match = streamRegex.exec(latin1)) !== null) {
+        const rawStream = match[1];
+        const rawBytes = new Uint8Array(rawStream.length);
+        for (let i = 0; i < rawStream.length; i++) {
+          rawBytes[i] = rawStream.charCodeAt(i) & 0xff;
+        }
+
+        let textPart = extractReadableTextFromPdfChunk(rawStream);
+        if (!textPart) {
+          const inflated = await inflateZlibBytes(rawBytes);
+          if (inflated) {
+            const decoded = new TextDecoder("latin1").decode(inflated);
+            textPart = extractReadableTextFromPdfChunk(decoded);
+          }
+        }
+        if (textPart) {
+          combinedChunks.push(textPart);
+        }
+      }
+
+      if (combinedChunks.length === 0) {
+        return [
+          {
+            title: file.name,
+            text: "텍스트가 직접 추출되지 않는 PDF(스캔/이미지 등)입니다. 슬라이드 이동과 북마크 기능을 그대로 사용할 수 있습니다."
+          }
+        ];
+      }
+
+      return combinedChunks.map((chunk, idx) => {
+        const words = chunk.split(/\s+/).filter(Boolean);
+        return {
+          title: words.slice(0, 5).join(" ") || `페이지 ${idx + 1}`,
+          text: chunk
+        };
+      });
+    }
+
+    document.getElementById("pptFileInput").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      const lowerName = file.name.toLowerCase();
+      say(`${file.name} 파일을 읽는 중입니다...`);
+
+      try {
+        let loadedSlides = [];
+        if (lowerName.endsWith(".pptx")) {
+          loadedSlides = await parsePptxFile(file);
+        } else if (lowerName.endsWith(".pdf")) {
+          loadedSlides = await parsePdfFile(file);
+        } else {
+          const raw = await file.text();
+          loadedSlides = parseTextSlides(raw);
+        }
+
+        if (loadedSlides.length > 0) {
+          slides = loadedSlides;
+          currentIdx = 0;
+          renderSlide();
+          say(`${file.name}에서 ${slides.length}개 구간을 불러왔습니다.`);
+        } else {
+          say("파일에서 슬라이드 내용을 찾지 못했습니다.");
+        }
+      } catch (_) {
+        say("파일을 읽는 중 문제가 발생했습니다. 다른 파일 형식으로 시도해 주세요.");
       }
     });
 
-    document.getElementById("stopBtn").addEventListener("click", () => {
-      isListening = false;
-      micBadge.textContent = "일시정지";
-      micBadge.classList.remove("active");
-      if (recognition) recognition.stop();
+    setInterval(() => {
+      if (listening) sec += 1;
+    }, 1000);
+
+    document.getElementById("prevSlideBtn").addEventListener("click", () => goSlide(-1));
+    document.getElementById("nextSlideBtn").addEventListener("click", () => goSlide(1));
+    micBtn.addEventListener("click", toggleMic);
+    document.getElementById("bookmarkBtn").addEventListener("click", bookmark);
+    document.getElementById("readBtn").addEventListener("click", readCurrentSlide);
+    document.getElementById("fontBtn").addEventListener("click", cycleFont);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+      if (e.key === "1") {
+        e.preventDefault();
+        toggleMic();
+      } else if (e.key === "2") {
+        e.preventDefault();
+        bookmark();
+      } else if (e.key === "3") {
+        e.preventDefault();
+        readCurrentSlide();
+      } else if (e.key === "4") {
+        e.preventDefault();
+        cycleFont();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        goSlide(-1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        goSlide(1);
+      }
     });
 
-    document.getElementById("prevSlideBtn").addEventListener("click", () => moveToSlide(slideIndex - 1));
-    document.getElementById("nextSlideBtn").addEventListener("click", () => moveToSlide(slideIndex + 1));
-
-    document.getElementById("explainGraphBtn").addEventListener("click", () => {
-      speak(slides[slideIndex].graphDesc);
-    });
-
-    document.getElementById("dismissGraphBtn").addEventListener("click", () => {
-      graphBannerEl.style.display = "none";
-    });
-
-    document.getElementById("clearNotesBtn").addEventListener("click", () => {
-      localStorage.removeItem(STORAGE_KEY);
-      renderNotes();
-    });
-
-    updateSlideUI(false);
-    renderNotes();
+    renderSlide();
   </script>
 </body>
 </html>
